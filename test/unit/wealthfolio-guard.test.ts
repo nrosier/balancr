@@ -137,6 +137,42 @@ describe('the request surface, by source', () => {
     }
   })
 
+  it('names only POST and GET as HTTP methods, one each, at the two sites', () => {
+    const code = clientSource()
+    const literal = code.match(/\bmethod:\s*'[A-Za-z]+'/g) ?? []
+    expect(literal).toEqual(["method: 'POST'", "method: 'GET'"])
+
+    // Every other `method:` is the JSON-RPC body field, fed from the typed parameter.
+    const others = (code.match(/\bmethod:\s*[^'\s][^,}]*/g) ?? []).map((m) => m.trim())
+    expect(others).toEqual(['method: rpcMethod'])
+
+    // Each literal sits directly inside its own `fetch(` call.
+    const post = /fetch\(`\$\{conn\.base\}\$\{MCP_PATH\}`,\s*\{\s*method: 'POST'/
+    const get = /fetch\(`\$\{conn\.base\}\$\{HEALTH_PATH\}`,\s*\{\s*method: 'GET'/
+    expect(post.test(code)).toBe(true)
+    expect(get.test(code)).toBe(true)
+  })
+
+  it('builds both URLs from two constants, and nothing else is requested', () => {
+    const code = clientSource()
+    expect(code).toContain("const MCP_PATH = '/mcp'")
+    expect(code).toContain("const HEALTH_PATH = '/api/v1/healthz'")
+    // The only path-like string literals in the adapter are those two.
+    const paths = [...allSource().matchAll(/['"`](\/[a-z][\w/.-]*)['"`]/g)].map((m) => m[1])
+    expect(new Set(paths.filter((p) => p !== undefined && /^\/(?:mcp|api)/.test(p)))).toEqual(
+      new Set(['/mcp', '/api/v1/healthz']),
+    )
+  })
+
+  it('has no eval, no dynamic Function and no dynamic import', () => {
+    const code = allSource()
+    expect(code).not.toMatch(/\beval\s*\(/)
+    expect(code).not.toMatch(/\bnew\s+Function\s*\(/)
+    expect(code).not.toMatch(/\bFunction\s*\(/)
+    expect(code).not.toMatch(/\bimport\s*\(/)
+    expect(code).not.toMatch(/\brequire\s*\(/)
+  })
+
   it('no module captures fetch by reference', () => {
     for (const file of FILES) {
       const code = read(file)
