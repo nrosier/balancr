@@ -36,6 +36,7 @@ import { PortfolioError } from '../portfolio/types.ts'
  *  - `rpc`: a JSON-RPC `error` object.
  *  - `tool`: a tool result with `isError: true`.
  *  - `protocol`: the reply is not a usable MCP reply (no matching message, bad framing).
+ *  - `tooLarge`: the reply body passed the size cap (4 MiB); the read was cancelled.
  *  - `shape`: a valid reply whose payload does not match the schema.
  *  - `refused`: rejected locally, before any request, by the allowlist or an argument check.
  */
@@ -48,6 +49,7 @@ export type WealthfolioErrorKind =
   | 'rpc'
   | 'tool'
   | 'protocol'
+  | 'tooLarge'
   | 'shape'
   | 'refused'
 

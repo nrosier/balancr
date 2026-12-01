@@ -175,6 +175,21 @@ Actual/Ghostfolio commonly run on plain `http://` over a LAN or Docker
 network. See [`decisions.md`](decisions.md#tenant-owners-are-trusted-to-choose-integration-destinations)
 for that trust assumption spelled out.
 
+### Wealthfolio
+
+The Wealthfolio adapter (`src/adapters/wealthfolio/`) reads over MCP with a
+personal access token, which it sends as an `Authorization: Bearer` header on
+**every** request to the configured URL. Over plain `http://` that header, and
+so the token, crosses the network in clear text; use `https://` unless the
+whole path is a network you control. Create the token with an expiry and the
+read-only scope preset: the adapter only ever calls eight read tools, and its
+probe refuses to read from a token that can use a tool not marked read-only,
+but the token's scopes are the one thing it cannot enforce. The URL is trusted
+under the same decision as Actual and Ghostfolio above. The adapter does not
+follow redirects (a `Location` never receives the token), reads at most 4 MiB
+of any reply and stops the download at that point, and keeps the token and URL
+out of logs and error messages.
+
 ## The `.env` file
 
 It holds the Actual password, the Ghostfolio token, the initial Gemini key,

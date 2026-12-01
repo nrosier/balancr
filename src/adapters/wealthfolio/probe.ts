@@ -58,7 +58,8 @@ class Refusal extends Error {}
  * Unreachable means "no usable answer": no HTTP exchange, a rejected token, a server
  * error, a missing configuration. Everything else is a shape problem. The kind carried
  * by `WealthfolioError` decides, not the presence of a status (unlike Ghostfolio's probe),
- * because a JSON-RPC error and a tool error arrive on a 200.
+ * because a JSON-RPC error and a tool error arrive on a 200. A `tooLarge` reply is a
+ * shape problem on purpose: the server answered, with something Balancr will not read.
  */
 function classify(error: unknown): { status: ProbeStatus; message: string } {
   if (error instanceof Refusal) return { status: 'shape-mismatch', message: error.message }

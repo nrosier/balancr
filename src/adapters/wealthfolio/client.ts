@@ -109,8 +109,16 @@ const SESSIONLESS_VERSION = '2026-07-28'
 const SESSION_VERSION = '2025-03-26'
 const CLIENT_INFO = { name: 'balancr', version: '1' } as const
 
-/** A reply larger than this is a malfunction, not a portfolio. */
-const MAX_REPLY_CHARS = 16_000_000
+/**
+ * The most reply body, in bytes, this adapter will read: 4 MiB.
+ *
+ * Sized for the biggest honest answer, which is 100 holdings or 400 history points (the
+ * tools' own caps, see below) at a few hundred bytes a row, so tens of kilobytes; 4 MiB
+ * leaves two orders of magnitude of headroom. Anything larger is a malfunction or a hostile
+ * server, and is refused as `tooLarge` without ever being held in memory in full: see
+ * `readCappedText`.
+ */
+const MAX_REPLY_BYTES = 4 * 1024 * 1024
 
 /** Longest server-side message that is passed on. */
 const MAX_MESSAGE_CHARS = 300
@@ -255,6 +263,45 @@ function networkError(cause: unknown): WealthfolioError {
   return new WealthfolioError(`Wealthfolio ${reason}`, MCP_PATH, 'network')
 }
 
+function tooLarge(): WealthfolioError {
+  // Fixed text: no body, no size from the server, nothing that could carry a secret.
+  return new WealthfolioError('Wealthfolio sent an unreasonably large reply', MCP_PATH, 'tooLarge')
+}
+
+/**
+ * Reads a reply body without ever holding more than `MAX_REPLY_BYTES` of it.
+ *
+ * A declared `content-length` above the cap is refused before a byte is read. Otherwise the
+ * body is consumed chunk by chunk, counting bytes; the moment the count passes the cap the
+ * reader is cancelled (which closes the connection) and `tooLarge` is thrown. A chunk that
+ * would cross the cap is never decoded or appended. Decoding is streaming, so a multi-byte
+ * character split across two chunks is intact.
+ */
+async function readCappedText(response: Response): Promise<string> {
+  const declared = Number(response.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > MAX_REPLY_BYTES) {
+    await response.body?.cancel().catch(() => {})
+    throw tooLarge()
+  }
+  if (response.body === null) return ''
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let received = 0
+  let text = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    received += value.byteLength
+    if (received > MAX_REPLY_BYTES) {
+      await reader.cancel().catch(() => {})
+      throw tooLarge()
+    }
+    text += decoder.decode(value, { stream: true })
+  }
+  return text + decoder.decode()
+}
+
 /** Every JSON or SSE message in a reply body. Unparseable data is a protocol error. */
 function decodeMessages(text: string, contentType: string): RpcMessage[] {
   const out: RpcMessage[] = []
@@ -336,12 +383,10 @@ async function postMcp(
       redirect: 'manual',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
-    text = await response.text()
+    text = await readCappedText(response)
   } catch (error) {
+    if (error instanceof WealthfolioError) throw error
     throw networkError(error)
-  }
-  if (text.length > MAX_REPLY_CHARS) {
-    throw new WealthfolioError('Wealthfolio sent an unreasonably large reply', MCP_PATH, 'protocol')
   }
 
   const ok = response.status >= 200 && response.status < 300
@@ -693,7 +738,8 @@ export async function fetchHealth(db: Db, tenantId: string): Promise<void> {
         redirect: 'manual',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })
-      await response.text()
+      // Only the status matters: do not read, and so do not buffer, whatever it says.
+      await response.body?.cancel()
     } catch (error) {
       throw networkError(error)
     }
