@@ -449,8 +449,35 @@ describe('reconciliation and the holdings cap (mcp-tools-call-get_holdings-over-
     }
     expectShapeError(
       () => map.mapPortfolioDetails({ ...oneAccount(answer), ...support }),
-      'get_holdings: two distinct assets produce the same instrument key',
+      'get_holdings: two distinct assets without an ISIN share a symbol',
     )
+  })
+
+  // Two assets that share an ISIN are one instrument: toHoldingSnapshots merges them on purpose.
+  it('allows two assets that share an ISIN under different symbols (a cross-listing)', () => {
+    const answer = holdings(
+      [
+        holdingRow({ assetId: 'xl-a', symbol: 'FUNDA', marketValueBase: 10, price: 10, quantity: 1 }),
+        holdingRow({ assetId: 'xl-b', symbol: 'FUNDB', marketValueBase: 20, price: 20, quantity: 1 }),
+      ],
+      30,
+      { accountScope: SECURITIES_ID },
+    )
+    const support = {
+      assets: new Map([
+        ['xl-a', assetOf('xl-a', 'FUNDA', 'IE00B0000001')],
+        ['xl-b', assetOf('xl-b', 'FUNDB', 'IE00B0000001')],
+      ]),
+      assignments: new Map([
+        ['xl-a', taxonomyOf('xl-a', [['EQUITY', 10_000]])],
+        ['xl-b', taxonomyOf('xl-b', [['EQUITY', 10_000]])],
+      ]),
+    }
+    const { details } = map.mapPortfolioDetails({ ...oneAccount(answer), ...support })
+    expect(details.holdings).toHaveLength(2)
+    const snaps = toHoldingSnapshots('2026-12-01', details, 'EUR')
+    expect(snaps).toHaveLength(1)
+    expect(snaps[0]!.valueCents).toBe(3000)
   })
 
   // Finding 6: the reconciliation tolerance is ceil(n / 2) cents. Odd n is where ceil and floor differ.
@@ -584,6 +611,19 @@ describe('emitted floats are exact integer cents over 100', () => {
       const cents = Math.floor((random() * 2 - 1) * 1e12)
       expect(toCents(centsToAmount(cents)), `cents ${cents}`).toBe(cents)
     }
+  })
+
+  // Known limitation, pinned: the price is rounded to whole cents, so 0.004 emits 0. The value is
+  // taken from marketValueBase and does not move.
+  it('a sub-cent unit price (0.004) emits marketPrice 0, and the value is unchanged', () => {
+    const answer = holdings(
+      [holdingRow({ assetId: 'sub', symbol: 'SUB', marketValueBase: 4, price: 0.004, quantity: 1000 })],
+      4,
+      { accountScope: SECURITIES_ID },
+    )
+    const { details } = map.mapPortfolioDetails(oneAccount(answer))
+    expect(details.holdings[0]!.marketPrice).toBe(0)
+    expect(details.holdings[0]!.valueInBaseCurrency).toBe(4)
   })
 
   it('a holding of 1234.56 comes out as exactly 123456 cents', () => {
@@ -813,6 +853,16 @@ const DAY0 = Date.parse('2025-07-19T00:00:00Z')
 const DAY_MS = 86_400_000
 const HIST_ACC = '00000000-0000-4000-8000-000000000301'
 const OTHER_ACC = '00000000-0000-4000-8000-000000000302'
+/**
+ * A `get_holdings` answer for a history test: `n` priced rows (no null price, no null value), scoped
+ * to HIST_ACC. The D4 gate reads it, so a history test with a priced account passes the gate.
+ */
+function pricedHoldings(n: number): WealthfolioHoldings {
+  const rows = Array.from({ length: n }, (_, i) =>
+    holdingRow({ assetId: `hp${i}`, symbol: `HP${i}`, marketValueBase: 10, price: 10, quantity: 1 }),
+  )
+  return holdings(rows, 10 * n, { accountScope: HIST_ACC })
+}
 /** The earliest activity date of the synthetic history: the first day of the 501-day fixture. */
 const FIRST_ACTIVITY = '2025-07-19'
 const isoDay = (offset: number): string => new Date(DAY0 + offset * DAY_MS).toISOString().slice(0, 10)
@@ -843,7 +893,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const value = (offset: number) => 1000 + offset * 3
     const { chart, warnings } = map.stitchHistory({
       baseCurrency: 'EUR',
-      accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(101, 400, value), historyWindow(0, 400, value)], unpricedHoldings: false }],
+      accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(101, 400, value), historyWindow(0, 400, value)], }],
     })
     expect(chart).toHaveLength(501)
     expect(chart[0]).toEqual({ date: '2025-07-19', value: 1000 })
@@ -856,8 +906,8 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const value = (o: number) => 7 * o
     const first = historyWindow(0, 20, value)
     const second = historyWindow(10, 20, value)
-    const forward = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [first, second], unpricedHoldings: false }] })
-    const reverse = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [second, first], unpricedHoldings: false }] })
+    const forward = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [first, second], }] })
+    const reverse = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [second, first], }] })
     expect(forward.chart).toEqual(reverse.chart)
     expect(forward.chart).toHaveLength(30)
   })
@@ -866,7 +916,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const a = historyWindow(0, 400, (o) => 1000 + o)
     const b = historyWindow(101, 400, (o) => (o === 200 ? 1 : 1000 + o))
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [a, b], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [a, b], }] }),
       'conflicts',
     )
   })
@@ -877,7 +927,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const allScope = payload('mcp-tools-call-get_valuation_history', valuationHistoryResultSchema)
     expect(allScope.accountScope).toBe('all')
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [allScope], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [allScope], }] }),
       'get_valuation_history answered for a different account',
     )
   })
@@ -886,7 +936,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const truncated = valuationHistoryResultSchema.parse({ ...rawPayload('mcp-tools-call-get_valuation_history'), accountScope: HIST_ACC })
     expect(truncated.truncated).toBe(true)
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [truncated], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [truncated], }] }),
       'is truncated',
     )
   })
@@ -898,7 +948,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       currency: 'EUR',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [answer], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [answer], }] }),
       'totalValue is null',
     )
   })
@@ -907,8 +957,8 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { chart } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 10, () => 100)], unpricedHoldings: false },
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 10, () => 50)], unpricedHoldings: false },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 100)], },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 50)], },
       ],
     })
     expect(chart).toHaveLength(10)
@@ -920,7 +970,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const allScope = payload('mcp-tools-call-get_valuation_history-straddling-first-activity', valuationHistoryResultSchema)
     expect(allScope.accountScope).toBe('all')
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [allScope], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [allScope], }] }),
       'get_valuation_history answered for a different account',
     )
   })
@@ -933,8 +983,8 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { chart } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [earlier], unpricedHoldings: false },
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [straddling], unpricedHoldings: false },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [earlier], },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [straddling], },
       ],
     })
     const byDate = Object.fromEntries(chart.map((p) => [p.date, p.value]))
@@ -949,14 +999,14 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const allScope = payload('mcp-tools-call-get_valuation_history-before-first-activity', valuationHistoryResultSchema)
     expect(allScope.accountScope).toBe('all')
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [allScope], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [allScope], }] }),
       'get_valuation_history answered for a different account',
     )
   })
 
   it('an account with no points (before-first-activity, re-scoped to the account) contributes nothing and warns', () => {
     const empty = valuationHistoryResultSchema.parse({ ...rawPayload('mcp-tools-call-get_valuation_history-before-first-activity'), accountScope: HIST_ACC })
-    const { chart, warnings } = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [empty], unpricedHoldings: false }] })
+    const { chart, warnings } = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [empty], }] })
     expect(chart).toEqual([])
     expect(warnings.some((w) => w.includes('no valuation history'))).toBe(true)
   })
@@ -967,8 +1017,8 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
         map.stitchHistory({
           baseCurrency: 'EUR',
           accounts: [
-            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 10, () => 100)], unpricedHoldings: false },
-            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 5, () => 50)], unpricedHoldings: false },
+            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 100)], },
+            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 5, () => 50)], },
           ],
         }),
       'ends before the others',
@@ -985,8 +1035,30 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       currency: 'EUR',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [gappy], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [gappy], }] }),
       'gap',
+    )
+  })
+
+  // D4 gate, driven by the holdings answer itself. No caller-supplied flag can say "priced".
+  it('a null price in the holdings answer refuses the series, with no flag supplied (D4)', () => {
+    const unpricedAnswer = holdings(
+      [holdingRow({ assetId: 'np1', symbol: 'NP1', marketValueBase: 10, price: null, quantity: 1 })],
+      10,
+      { accountScope: HIST_ACC },
+    )
+    const history = valuationHistoryResultSchema.parse({
+      accountScope: HIST_ACC,
+      valuations: [{ date: '2026-03-01', totalValue: 10, currency: 'EUR' }],
+      currency: 'EUR',
+    })
+    expectShapeError(
+      () =>
+        map.stitchHistory({
+          baseCurrency: 'EUR',
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: unpricedAnswer, windows: [history] }],
+        }),
+      'unpriced',
     )
   })
 
@@ -997,7 +1069,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     expect(() =>
       map.stitchHistory({
         baseCurrency: 'EUR',
-        accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [history], unpricedHoldings: map.hasUnpricedHoldings(unpriced) }],
+        accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: unpriced, windows: [history] }],
       }),
     ).toThrow(/unpriced/)
   })
@@ -1006,7 +1078,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const priced = payload('mcp-tools-call-get_holdings-all-classes', holdingsResultSchema)
     expect(map.hasUnpricedHoldings(priced)).toBe(false)
     expect(() =>
-      map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 3, () => 1)], unpricedHoldings: false }] }),
+      map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 3, () => 1)], }] }),
     ).not.toThrow()
   })
 
@@ -1021,7 +1093,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       () =>
         map.stitchHistory({
           baseCurrency: 'EUR',
-          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [allScope], unpricedHoldings: false }],
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [allScope], }],
         }),
       'get_valuation_history answered for a different account',
     )
@@ -1033,7 +1105,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       () =>
         map.stitchHistory({
           baseCurrency: 'EUR',
-          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [otherScope], unpricedHoldings: false }],
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [otherScope], }],
         }),
       'get_valuation_history answered for a different account',
     )
@@ -1048,7 +1120,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       () =>
         map.stitchHistory({
           baseCurrency: 'EUR',
-          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [absent], unpricedHoldings: false }],
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [absent], }],
         }),
       'get_valuation_history answered for a different account',
     )
@@ -1065,7 +1137,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       () =>
         map.stitchHistory({
           baseCurrency: 'EUR',
-          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [impossible], unpricedHoldings: false }],
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [impossible], }],
         }),
       'is not a real calendar date',
     )
@@ -1076,7 +1148,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { warnings } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { accountId: HIST_ACC, trackingMode: 'HOLDINGS', positionCount: 1, windows: [historyWindow(0, 3, () => 1)], unpricedHoldings: false },
+        { accountId: HIST_ACC, trackingMode: 'HOLDINGS', holdings: pricedHoldings(1), windows: [historyWindow(0, 3, () => 1)], },
       ],
     })
     expect(warnings.some((w) => w.includes('is not TRANSACTIONS'))).toBe(true)
@@ -1086,13 +1158,12 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { chart, warnings } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 2, windows: [historyWindow(0, 3, () => 1)], unpricedHoldings: false },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(2), windows: [historyWindow(0, 3, () => 1)], },
         {
           accountId: OTHER_ACC,
           trackingMode: 'TRANSACTIONS',
-          positionCount: 2,
+          holdings: pricedHoldings(2),
           windows: [valuationHistoryResultSchema.parse({ accountScope: OTHER_ACC, valuations: [], currency: 'EUR' })],
-          unpricedHoldings: false,
         },
       ],
     })
@@ -1104,7 +1175,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { warnings } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { accountId: OTHER_ACC, trackingMode: 'TRANSACTIONS', positionCount: 0, windows: [], unpricedHoldings: false },
+        { accountId: OTHER_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(0), windows: [], },
       ],
     })
     expect(warnings.some((w) => w.includes('has positions but no valuation history'))).toBe(false)
@@ -1117,7 +1188,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       currency: 'USD',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [wrongWindow], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [wrongWindow], }] }),
       'get_valuation_history[0].currency does not match',
     )
     const wrongPoint = valuationHistoryResultSchema.parse({
@@ -1126,7 +1197,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       currency: 'EUR',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [wrongPoint], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [wrongPoint], }] }),
       'valuations[0].currency does not match',
     )
   })
@@ -1176,6 +1247,17 @@ describe('mapPerformance (mcp-tools-call-get_performance)', () => {
     expectShapeError(
       () => map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fixture(), accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY }),
       'get_performance is not the full history',
+    )
+  })
+
+  // Finding (d): the 1Y window is checked on the calendar, so Feb 29 ends are the test.
+  it('a 1Y window ending 2028-02-29 is accepted from 2027-02-28, and refused from 2027-03-01', () => {
+    const leap = (start: string) =>
+      performanceResultSchema.parse({ ...rawPayload('mcp-tools-call-get_performance'), periodStartDate: start, periodEndDate: '2028-02-29' })
+    expect(map.mapPerformance({ baseCurrency: 'EUR', range: '1Y', performance: leap('2027-02-28'), accounts: allAccounts() }).period).toBe('1Y')
+    expectShapeError(
+      () => map.mapPerformance({ baseCurrency: 'EUR', range: '1Y', performance: leap('2027-03-01'), accounts: allAccounts() }),
+      'get_performance is not a one-year window',
     )
   })
 
@@ -1265,7 +1347,7 @@ describe('base-currency assertions across the five tools', () => {
       currency: 'USD',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [usdWindow], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [usdWindow], }] }),
       'does not match',
     )
   })
@@ -1292,23 +1374,77 @@ describe('base-currency assertions across the five tools', () => {
 //  ISIN
 // ---------------------------------------------------------------------------
 
-describe('isinFromAsset', () => {
-  it('reads the ISIN a get_asset answer carries (mcp-tools-call-get_asset)', () => {
-    const asset = payload('mcp-tools-call-get_asset', assetResultSchema)
-    expect(map.isinFromAsset(asset.asset)).toBe('ZZ00000000036')
+describe('calendar dates in a history series (finding 7)', () => {
+  const series = (date: string) =>
+    map.stitchHistory({
+      baseCurrency: 'EUR',
+      accounts: [
+        {
+          accountId: HIST_ACC,
+          trackingMode: 'TRANSACTIONS',
+          holdings: pricedHoldings(1),
+          windows: [
+            valuationHistoryResultSchema.parse({
+              accountScope: HIST_ACC,
+              valuations: [{ date, totalValue: 1, currency: 'EUR' }],
+              currency: 'EUR',
+            }),
+          ],
+                  },
+      ],
+    })
+
+  it('accepts 2028-02-29 (leap year) and refuses 2027-02-29', () => {
+    expect(series('2028-02-29').chart).toHaveLength(1)
+    expectShapeError(() => series('2027-02-29'), 'is not a real calendar date')
   })
 
-  it('trims and uppercases; an empty, blank, null or missing ISIN is undefined so the caller falls back', () => {
-    expect(map.isinFromAsset({ isin: '  zz00000000010 ' })).toBe('ZZ00000000010')
-    expect(map.isinFromAsset({ isin: '' })).toBeUndefined()
-    expect(map.isinFromAsset({ isin: '   ' })).toBeUndefined()
-    expect(map.isinFromAsset({ isin: null })).toBeUndefined()
-    expect(map.isinFromAsset({})).toBeUndefined()
-    expect(map.isinFromAsset(undefined)).toBeUndefined()
+  it('1900 is not a leap year and 2000 is', () => {
+    expectShapeError(() => series('1900-02-29'), 'is not a real calendar date')
+    expect(series('2000-02-29').chart).toHaveLength(1)
+  })
+
+  it.each([
+    ['2026-01-31', true], ['2026-02-28', true], ['2026-03-31', true], ['2026-04-30', true],
+    ['2026-05-31', true], ['2026-06-30', true], ['2026-07-31', true], ['2026-08-31', true],
+    ['2026-09-30', true], ['2026-10-31', true], ['2026-11-30', true], ['2026-12-31', true],
+    ['2026-02-29', false], ['2026-04-31', false], ['2026-06-31', false], ['2026-09-31', false],
+    ['2026-11-31', false], ['2026-00-10', false], ['2026-13-01', false], ['2026-01-00', false],
+  ])('%s is %s', (date, ok) => {
+    if (ok) expect(series(date).chart).toHaveLength(1)
+    else expectShapeError(() => series(date), 'date is not')
+  })
+})
+
+// `isinFromAsset` is no longer exported. Its normalisation is observed through the mapper, which
+// keys a row on the ISIN it reports (the row's `isin` field).
+describe('ISIN normalisation (through mapPortfolioDetails)', () => {
+  const rowIsin = (isin: string | null | undefined): string | undefined => {
+    const answer = holdings([holdingRow({ assetId: 'isn', symbol: 'ISN', marketValueBase: 10, price: 10, quantity: 1 })], 10, {
+      accountScope: SECURITIES_ID,
+    })
+    const support = {
+      assets: new Map([['isn', assetOf('isn', 'ISN', isin)]]),
+      assignments: new Map([['isn', taxonomyOf('isn', [['EQUITY', 10_000]])]]),
+    }
+    return map.mapPortfolioDetails({ ...oneAccount(answer), ...support }).details.holdings[0]!.isin ?? undefined
+  }
+
+  it('reads the ISIN a get_asset answer carries (mcp-tools-call-get_asset)', () => {
+    const asset = payload('mcp-tools-call-get_asset', assetResultSchema)
+    expect(asset.asset.isin).toBe('ZZ00000000036')
+  })
+
+  it('trims and uppercases; an empty, blank, null or missing ISIN leaves the row without one', () => {
+    expect(rowIsin('  zz00000000010 ')).toBe('ZZ00000000010')
+    expect(rowIsin('')).toBeUndefined()
+    expect(rowIsin('   ')).toBeUndefined()
+    expect(rowIsin(null)).toBeUndefined()
+    expect(rowIsin(undefined)).toBeUndefined()
   })
 
   it('does not validate the format: a 13-character value that is not a real ISIN passes through', () => {
-    expect(map.isinFromAsset({ isin: 'NOTAREALISIN0' })).toBe('NOTAREALISIN0')
+    expect(rowIsin('NOTAREALISIN0')).toBe('NOTAREALISIN0')
   })
 
   it('an asset with no ISIN keys its row on the symbol, and the snapshot keeps it', () => {
@@ -1333,7 +1469,7 @@ describe('map.ts exports and source', () => {
 
   it('exports exactly what PR-4C needs', () => {
     expect(Object.keys(map).sort()).toEqual(
-      ['hasUnpricedHoldings', 'isinFromAsset', 'mapAccounts', 'mapPerformance', 'mapPortfolioDetails', 'stitchHistory'].sort(),
+      ['hasUnpricedHoldings', 'mapAccounts', 'mapPerformance', 'mapPortfolioDetails', 'stitchHistory'].sort(),
     )
   })
 

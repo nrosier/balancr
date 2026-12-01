@@ -124,7 +124,7 @@ function nonEmpty(value: string | null | undefined): string | undefined {
  * format is the data source's to get right, and a fixture ISIN is 13 characters. An empty
  * or missing ISIN is undefined, and the caller falls back to the symbol.
  */
-export function isinFromAsset(asset: { isin?: string | null | undefined } | null | undefined): string | undefined {
+function isinFromAsset(asset: { isin?: string | null | undefined } | null | undefined): string | undefined {
   const isin = nonEmpty(asset?.isin)
   return isin === undefined ? undefined : isin.toUpperCase()
 }
@@ -133,7 +133,7 @@ export function isinFromAsset(asset: { isin?: string | null | undefined } | null
 //  Accounts
 // ---------------------------------------------------------------------------
 
-export interface IncludedAccount {
+interface IncludedAccount {
   readonly id: string
   readonly name: string
   readonly currency: string
@@ -303,6 +303,12 @@ function mapRow(
   )
   const dominant = dominantIndex(parts)
   const name = row.name ?? null
+  // The unit price is rounded to whole cents here, because the snapshot stores whole cents. A
+  // price below half a cent therefore emits 0. A stored 0 is read downstream as "unpriced":
+  // snapshot.ts substitutes another row's price when it sees 0 (about line 114), so a real
+  // holding priced below one cent is mis-reported as unpriced. The holding VALUE is not affected:
+  // it comes from marketValueBase, not from price times quantity. Known limitation, tracked for
+  // the snapshot store, not fixed here.
   const marketPrice = centsToAmount(priceCents)
 
   const rows: PortfolioHolding[] = parts.map((part, k) => {
@@ -439,20 +445,22 @@ function build(input: PortfolioInput): Built {
     return mapAccountHoldings(account.id, answer, base, ctx)
   })
 
-  // Finding 4. `toHoldingSnapshots` keys a position on `isin ?? symbol`. Two distinct assets that
-  // produce the same key would merge silently, so they are refused. One asset split across
-  // classes keeps one ISIN (or one symbol) for its dominant part, and its suffixed parts are
-  // keyed `<symbol>#CLASS`, so the same asset never collides with itself here.
+  // Finding 4, narrowed. Two distinct assets with NO ISIN that share a bare symbol would merge
+  // silently in `toHoldingSnapshots`, which keys on `isin ?? symbol`, so they are refused. Two
+  // assets that share an ISIN are one instrument (a cross-listing, or one fund at two brokers),
+  // and `snapshot.ts` merges them on purpose, so they are allowed. One asset split across
+  // classes keeps its own owner, and its `<symbol>#CLASS` parts never collide with it.
   const owner = new Map<string, string>()
   for (const entry of accountHoldings) {
     entry.rows.forEach((row, i) => {
-      const key = row.isin ?? row.symbol ?? ''
+      if (row.isin !== undefined) return
+      const symbol = row.symbol ?? ''
       const assetOwner = entry.owners[i]!
-      const seen = owner.get(key)
+      const seen = owner.get(symbol)
       if (seen !== undefined && seen !== assetOwner) {
-        throw shape('get_holdings: two distinct assets produce the same instrument key')
+        throw shape('get_holdings: two distinct assets without an ISIN share a symbol')
       }
-      owner.set(key, assetOwner)
+      owner.set(symbol, assetOwner)
     })
   }
 
@@ -507,8 +515,10 @@ export function mapAccounts(input: PortfolioInput): { accounts: PortfolioAccount
     warnings.push(`${excludedCount} account(s) excluded because they are inactive or archived`)
   }
 
+  // One lookup table, built once: the per-account `find` made this loop quadratic in accounts.
+  const holdingsByAccount = new Map(built.accountHoldings.map((entry) => [entry.accountId, entry]))
   const accounts = built.included.map((account) => {
-    const holdings = built.accountHoldings.find((entry) => entry.accountId === account.id)
+    const holdings = holdingsByAccount.get(account.id)
     if (holdings === undefined) throw shape('get_holdings was not read for an included account')
     const cash = built.cashEntries.get(account.id)
     const accountCents = cash === undefined ? 0 : cash.accountCents
@@ -547,16 +557,14 @@ export interface HistoryForAccount {
   readonly accountId: string
   /** The account's `trackingMode` from `get_accounts`. Only `TRANSACTIONS` has a true history. */
   readonly trackingMode: string | null
-  /** How many positions `get_holdings` returned for the account. Used only for a warning. */
-  readonly positionCount: number
+  /**
+   * The `get_holdings` answer for this account, the same one its holdings were built from. The
+   * D4 gate reads it here, so no caller can say "priced" for an account whose answer has a null
+   * price. Its row count is the position count used for the empty-series warning.
+   */
+  readonly holdings: WealthfolioHoldings
   /** The windows read for this account, in any order. */
   readonly windows: readonly WealthfolioValuationHistory[]
-  /**
-   * True when any holding in the account is unpriced. Derive it with `hasUnpricedHoldings` from
-   * the same `get_holdings` answer the account's holdings were built from, never from a separate
-   * flag. The mapper cannot see the holdings answer, so the caller carries that obligation.
-   */
-  readonly unpricedHoldings: boolean
 }
 
 export interface StitchedHistory {
@@ -596,7 +604,7 @@ interface AccountSeries {
 
 /** One account's daily series, validated and deduplicated. Null when it has no points. */
 function accountSeries(history: HistoryForAccount, base: string): AccountSeries | null {
-  if (history.unpricedHoldings) {
+  if (hasUnpricedHoldings(history.holdings)) {
     // Wealthfolio counts an unpriced holding as zero here, not as missing, so the series
     // would sit silently low. Refused until the real-instance check says otherwise (D4).
     throw shape('get_valuation_history refused: a holding is unpriced, so the series would be silently low')
@@ -666,7 +674,7 @@ export function stitchHistory(input: {
     if (history.trackingMode !== 'TRANSACTIONS') {
       warnings.push(`accounts[${index}].trackingMode is not TRANSACTIONS, so its valuation history is not a transaction history`)
     }
-    if (series[index] === null && history.positionCount > 0) {
+    if (series[index] === null && history.holdings.holdings.length > 0) {
       warnings.push(`accounts[${index}] has positions but no valuation history in this window; it counts as zero`)
     }
   })
@@ -708,7 +716,7 @@ export function stitchHistory(input: {
 // ---------------------------------------------------------------------------
 
 export interface MappedPerformance {
-  /** The period asked of `get_performance`. Always `ALL` for a supported range. */
+  /** The period the answer covers: `ALL` for a `max` (or undefined) request, `1Y` for a `1Y` request. */
   readonly period: PerformancePeriod
   /**
    * The `PortfolioPerformance.performance` block, present only when TWR may be reported.
