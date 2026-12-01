@@ -71,6 +71,40 @@ const read = (file: string): string => stripComments(readFileSync(file, 'utf8'))
 const allSource = (): string => FILES.map(read).join('\n')
 const clientSource = (): string => read(`${DIR}/client.ts`)
 
+/** Every other way to open a connection. `node:http` also covers `node:http2`; both are named. */
+const TRANSPORT_WORDS = [
+  'XMLHttpRequest',
+  'WebSocket',
+  'EventSource',
+  'node:http',
+  'node:http2',
+  'node:https',
+  'node:net',
+  'node:tls',
+  'node:dgram',
+  'child_process',
+  'undici',
+  'axios',
+  'got(',
+]
+
+/** Ways to hold or reach `fetch` other than the literal call the scan counts. */
+const FETCH_ALIASES: readonly [string, RegExp][] = [
+  ['globalThis.fetch', /globalThis\s*\.\s*fetch/],
+  ['globalThis[', /globalThis\s*\[/],
+  ['Reflect.apply', /Reflect\s*\.\s*apply/],
+  ['Reflect.get', /Reflect\s*\.\s*get/],
+  ['= fetch', /=\s*fetch\b(?!\s*\()/],
+  [': fetch,', /:\s*fetch\s*,/],
+  ['(fetch)', /\(\s*fetch\s*\)/],
+]
+
+/** What the scan flags in comment-stripped source: fetch aliasing and any other transport. */
+const findBypasses = (code: string): string[] => [
+  ...FETCH_ALIASES.filter(([, re]) => re.test(code)).map(([name]) => name),
+  ...TRANSPORT_WORDS.filter((word) => code.includes(word)),
+]
+
 let db: Db
 let tenantId: string
 type FetchFn = (input: string | URL, init?: RequestInit) => Promise<Response>
@@ -98,9 +132,44 @@ describe('the request surface, by source', () => {
       expect(calls.length, file).toBe(file.endsWith('client.ts') ? 2 : 0)
     }
     // No other way to open a connection.
-    for (const word of ['XMLHttpRequest', 'WebSocket', 'EventSource', 'node:http', 'node:https', 'node:net', 'undici', 'axios', 'got(']) {
+    for (const word of TRANSPORT_WORDS) {
       expect(allSource(), word).not.toContain(word)
     }
+  })
+
+  it('no module captures fetch by reference', () => {
+    for (const file of FILES) {
+      const code = read(file)
+      expect(findBypasses(code), file).toEqual([])
+      // The only `fetch` tokens are the two literal call sites in client.ts.
+      const tokens = code.match(/\bfetch\b/g) ?? []
+      expect(tokens.length, file).toBe(file.endsWith('client.ts') ? 2 : 0)
+    }
+  })
+
+  it('the scan flags what it is meant to flag, and the real source is clean', () => {
+    const bad: [string, string][] = [
+      ['const f = fetch;', '= fetch'],
+      ["globalThis['fet'+'ch'](u)", 'globalThis['],
+      ['globalThis.fetch(u)', 'globalThis.fetch'],
+      ['Reflect.apply(fetch, null, [u])', 'Reflect.apply'],
+      ["Reflect.get(globalThis, 'fetch')", 'Reflect.get'],
+      ['const o = { fetch: fetch, a: 1 }', ': fetch,'],
+      ['wrap(fetch)', '(fetch)'],
+      ["import x from 'node:http2'", 'node:http2'],
+      ["import tls from 'node:tls'", 'node:tls'],
+      ["import d from 'node:dgram'", 'node:dgram'],
+      ["import n from 'node:net'", 'node:net'],
+      ["import c from 'child_process'", 'child_process'],
+      ["import { request } from 'undici'", 'undici'],
+      ['new XMLHttpRequest()', 'XMLHttpRequest'],
+      ['new WebSocket(u)', 'WebSocket'],
+      ['new EventSource(u)', 'EventSource'],
+    ]
+    for (const [snippet, expected] of bad) expect(findBypasses(snippet), snippet).toContain(expected)
+    // A literal call is the allowed shape, not a finding.
+    expect(findBypasses('const r = await fetch(url, { method: "GET" })')).toEqual([])
+    expect(findBypasses(allSource())).toEqual([])
   })
 
   it('does not follow redirects and does not accept a RequestInit', () => {
