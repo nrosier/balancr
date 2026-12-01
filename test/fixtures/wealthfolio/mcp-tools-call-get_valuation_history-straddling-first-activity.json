@@ -1,0 +1,91 @@
+{
+  "note": "Window 2026-02-27 to 2026-03-06 around the first deposit on 2026-03-01. Rows start on the first activity date; the days before it are absent, not zero.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 21,
+      "method": "tools/call",
+      "params": {
+        "name": "get_valuation_history",
+        "arguments": {
+          "startDate": "2026-02-27",
+          "endDate": "2026-03-06"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/19\nretry: 3000\n\nid: 1/19\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 21,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"valuations\":[{\"date\":\"2026-03-01\",\"totalValue\":1000.0,\"netContribution\":1000.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-02\",\"totalValue\":1000.0,\"netContribution\":1000.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-03\",\"totalValue\":5000.0,\"netContribution\":5000.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-04\",\"totalValue\":6500.0,\"netContribution\":6500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-05\",\"totalValue\":6500.0,\"netContribution\":6500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-06\",\"totalValue\":6500.0,\"netContribution\":6500.0,\"currency\":\"EUR\"}],\"accountScope\":\"all\",\"currency\":\"EUR\",\"startDate\":\"2026-02-27\",\"endDate\":\"2026-03-06\"}"
+          }
+        ],
+        "structuredContent": {
+          "valuations": [
+            {
+              "date": "2026-03-01",
+              "totalValue": 1000.0,
+              "netContribution": 1000.0,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-02",
+              "totalValue": 1000.0,
+              "netContribution": 1000.0,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-03",
+              "totalValue": 5000.0,
+              "netContribution": 5000.0,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-04",
+              "totalValue": 6500.0,
+              "netContribution": 6500.0,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-05",
+              "totalValue": 6500.0,
+              "netContribution": 6500.0,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-06",
+              "totalValue": 6500.0,
+              "netContribution": 6500.0,
+              "currency": "EUR"
+            }
+          ],
+          "accountScope": "all",
+          "currency": "EUR",
+          "startDate": "2026-02-27",
+          "endDate": "2026-03-06"
+        },
+        "isError": false
+      }
+    }
+  }
+}

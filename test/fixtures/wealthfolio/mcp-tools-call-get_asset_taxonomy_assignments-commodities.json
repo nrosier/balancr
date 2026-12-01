@@ -1,0 +1,82 @@
+{
+  "note": "A fictional commodity ETF. The class was set by hand (source MANUAL) because auto-classification of an ETF gives EQUITY.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "ZZ00000000036"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/2\nretry: 3000\n\nid: 1/2\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"ZZ00000000036\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000109\",\"label\":\"ZZ00000000036 - Synthetic Gold Trust C\",\"displayCode\":\"ZZ00000000036\",\"symbol\":\"ZZ00000000036\",\"name\":\"Synthetic Gold Trust C\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"currency\":\"EUR\",\"matchedBy\":\"symbol\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000000110\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"COMMODITIES\",\"categoryName\":\"Commodities\",\"categoryKey\":\"COMMODITIES\",\"weightBasisPoints\":10000,\"source\":\"MANUAL\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000000111\",\"taxonomyId\":\"instrument_type\",\"taxonomyName\":\"Instrument Type\",\"categoryId\":\"STOCK_COMMON\",\"categoryName\":\"Stock\",\"categoryKey\":\"STOCK_COMMON\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "ZZ00000000036",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000109",
+            "label": "ZZ00000000036 - Synthetic Gold Trust C",
+            "displayCode": "ZZ00000000036",
+            "symbol": "ZZ00000000036",
+            "name": "Synthetic Gold Trust C",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "currency": "EUR",
+            "matchedBy": "symbol"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000110",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "COMMODITIES",
+              "categoryName": "Commodities",
+              "categoryKey": "COMMODITIES",
+              "weightBasisPoints": 10000,
+              "source": "MANUAL"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000111",
+              "taxonomyId": "instrument_type",
+              "taxonomyName": "Instrument Type",
+              "categoryId": "STOCK_COMMON",
+              "categoryName": "Stock",
+              "categoryKey": "STOCK_COMMON",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

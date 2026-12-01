@@ -1,0 +1,61 @@
+{
+  "note": "tools/list, trimmed to the single get_asset_taxonomy_assignments entry (the full list is in mcp-tools-list.json, which predates this tool being allowlisted). inputSchema is exact. readOnlyHint is true; the tool needs the classification:read scope.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 29,
+      "method": "tools/list",
+      "params": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/27\nretry: 3000\n\nid: 1/27\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 29,
+      "result": {
+        "tools": [
+          {
+            "name": "get_asset_taxonomy_assignments",
+            "title": "Get asset taxonomy assignments",
+            "description": "Read current asset taxonomy assignments for one active local asset. assetQuery may be an asset ID, exact ticker/display code, provider-suffixed ticker like SHOP.TO, or an asset name such as Apple Inc. Use this for read-only current-classification questions. For classification update/draft requests, use prepare_asset_classification instead because it returns current assignments and handles ambiguous asset matches in the widget.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "assetQuery": {
+                  "type": "string",
+                  "description": "Active local asset ID, ticker/display code, provider-suffixed ticker, or asset name."
+                },
+                "taxonomyId": {
+                  "type": "string",
+                  "description": "Optional taxonomy ID filter. Omit to return all asset-scoped taxonomy assignments for the asset."
+                }
+              },
+              "required": [
+                "assetQuery"
+              ]
+            },
+            "annotations": {
+              "title": "Get asset taxonomy assignments",
+              "readOnlyHint": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

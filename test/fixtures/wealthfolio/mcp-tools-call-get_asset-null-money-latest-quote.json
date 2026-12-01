@@ -1,0 +1,88 @@
+{
+  "note": "get_asset for the unpriced asset: latestQuote carries a missingReason.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset",
+        "arguments": {
+          "query": "ZZNOQUOTE1"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/4\nretry: 3000\n\nid: 1/4\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"matchedBy\":\"symbol\",\"asset\":{\"assetId\":\"00000000-0000-4000-8000-000000000101\",\"kind\":\"INVESTMENT\",\"name\":\"Synthetic Unpriced Asset I\",\"displayCode\":\"ZZNOQUOTE1\",\"symbol\":\"ZZNOQUOTE1\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"isActive\":true,\"quoteMode\":\"MARKET\",\"quoteCurrency\":\"EUR\",\"preferredProvider\":null},\"latestQuote\":{\"date\":null,\"close\":null,\"currency\":null,\"source\":null,\"isStale\":true,\"effectiveMarketDate\":\"2026-12-01\",\"missingReason\":{\"code\":\"LAST_ERROR\",\"message\":\"The provider could not complete the request. Check your provider settings.\"}},\"syncState\":{\"provider\":\"\",\"lastSyncedAt\":null,\"errorCount\":4,\"lastError\":\"The provider could not complete the request. Check your provider settings.\",\"positionClosedDate\":null},\"holdings\":[{\"accountId\":\"00000000-0000-4000-8000-000000000102\",\"accountName\":\"Synthetic Null Money Account\",\"quantity\":2.0}]}"
+          }
+        ],
+        "structuredContent": {
+          "matchedBy": "symbol",
+          "asset": {
+            "assetId": "00000000-0000-4000-8000-000000000101",
+            "kind": "INVESTMENT",
+            "name": "Synthetic Unpriced Asset I",
+            "displayCode": "ZZNOQUOTE1",
+            "symbol": "ZZNOQUOTE1",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "isActive": true,
+            "quoteMode": "MARKET",
+            "quoteCurrency": "EUR",
+            "preferredProvider": null
+          },
+          "latestQuote": {
+            "date": null,
+            "close": null,
+            "currency": null,
+            "source": null,
+            "isStale": true,
+            "effectiveMarketDate": "2026-12-01",
+            "missingReason": {
+              "code": "LAST_ERROR",
+              "message": "The provider could not complete the request. Check your provider settings."
+            }
+          },
+          "syncState": {
+            "provider": "",
+            "lastSyncedAt": null,
+            "errorCount": 4,
+            "lastError": "The provider could not complete the request. Check your provider settings.",
+            "positionClosedDate": null
+          },
+          "holdings": [
+            {
+              "accountId": "00000000-0000-4000-8000-000000000102",
+              "accountName": "Synthetic Null Money Account",
+              "quantity": 2.0
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

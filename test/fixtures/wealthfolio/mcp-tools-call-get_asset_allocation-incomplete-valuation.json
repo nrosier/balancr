@@ -1,0 +1,46 @@
+{
+  "note": "With the unpriced asset present, allocation does not return partial numbers: HTTP 200, result.isError true, text says valuation is incomplete.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_allocation",
+        "arguments": {
+          "groupBy": "class"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/3\nretry: 3000\n\nid: 1/3\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Tool execution failed: Holdings values are unavailable: allocation valuation is incomplete"
+          }
+        ],
+        "isError": true
+      }
+    }
+  }
+}

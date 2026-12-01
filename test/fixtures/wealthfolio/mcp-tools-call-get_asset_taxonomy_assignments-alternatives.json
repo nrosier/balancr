@@ -1,0 +1,82 @@
+{
+  "note": "ALTERNATIVES, set by hand (source MANUAL). Wealthfolio never assigns this class automatically for a listed instrument.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "ZZ00000000044"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/3\nretry: 3000\n\nid: 1/3\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"ZZ00000000044\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000103\",\"label\":\"ZZ00000000044 - Synthetic Fund D\",\"displayCode\":\"ZZ00000000044\",\"symbol\":\"ZZ00000000044\",\"name\":\"Synthetic Fund D\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"currency\":\"EUR\",\"matchedBy\":\"symbol\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000000104\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"ALTERNATIVES\",\"categoryName\":\"Alternatives\",\"categoryKey\":\"ALTERNATIVES\",\"weightBasisPoints\":10000,\"source\":\"MANUAL\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000000105\",\"taxonomyId\":\"instrument_type\",\"taxonomyName\":\"Instrument Type\",\"categoryId\":\"STOCK_COMMON\",\"categoryName\":\"Stock\",\"categoryKey\":\"STOCK_COMMON\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "ZZ00000000044",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000103",
+            "label": "ZZ00000000044 - Synthetic Fund D",
+            "displayCode": "ZZ00000000044",
+            "symbol": "ZZ00000000044",
+            "name": "Synthetic Fund D",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "currency": "EUR",
+            "matchedBy": "symbol"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000104",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "ALTERNATIVES",
+              "categoryName": "Alternatives",
+              "categoryKey": "ALTERNATIVES",
+              "weightBasisPoints": 10000,
+              "source": "MANUAL"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000105",
+              "taxonomyId": "instrument_type",
+              "taxonomyName": "Instrument Type",
+              "categoryId": "STOCK_COMMON",
+              "categoryName": "Stock",
+              "categoryKey": "STOCK_COMMON",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

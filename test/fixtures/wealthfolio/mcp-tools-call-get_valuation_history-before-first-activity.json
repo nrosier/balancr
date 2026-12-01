@@ -1,0 +1,54 @@
+{
+  "note": "Window 2026-01-01 to 2026-02-15, entirely before the first activity (2026-03-01). Result: HTTP 200, valuations is an empty array. No zero rows, no error.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 20,
+      "method": "tools/call",
+      "params": {
+        "name": "get_valuation_history",
+        "arguments": {
+          "startDate": "2026-01-01",
+          "endDate": "2026-02-15"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/18\nretry: 3000\n\nid: 1/18\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 20,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"valuations\":[],\"accountScope\":\"all\",\"currency\":\"EUR\",\"startDate\":\"2026-01-01\",\"endDate\":\"2026-02-15\"}"
+          }
+        ],
+        "structuredContent": {
+          "valuations": [],
+          "accountScope": "all",
+          "currency": "EUR",
+          "startDate": "2026-01-01",
+          "endDate": "2026-02-15"
+        },
+        "isError": false
+      }
+    }
+  }
+}

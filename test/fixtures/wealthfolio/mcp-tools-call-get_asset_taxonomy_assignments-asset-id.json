@@ -1,0 +1,82 @@
+{
+  "note": "assetQuery given as an asset ID instead of a ticker (matchedBy changes).",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "00000000-0000-4000-8000-000000000106"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/8\nretry: 3000\n\nid: 1/8\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"00000000-0000-4000-8000-000000000106\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000106\",\"label\":\"ZZ00000000028 - Synthetic Govt Bond B\",\"displayCode\":\"ZZ00000000028\",\"symbol\":\"ZZ00000000028\",\"name\":\"Synthetic Govt Bond B\",\"exchangeMic\":null,\"instrumentType\":\"BOND\",\"currency\":\"EUR\",\"matchedBy\":\"asset_id\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000000107\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"FIXED_INCOME\",\"categoryName\":\"Fixed Income\",\"categoryKey\":\"FIXED_INCOME\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000000108\",\"taxonomyId\":\"instrument_type\",\"taxonomyName\":\"Instrument Type\",\"categoryId\":\"DEBT_SECURITY\",\"categoryName\":\"Bonds\",\"categoryKey\":\"DEBT_SECURITY\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "00000000-0000-4000-8000-000000000106",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000106",
+            "label": "ZZ00000000028 - Synthetic Govt Bond B",
+            "displayCode": "ZZ00000000028",
+            "symbol": "ZZ00000000028",
+            "name": "Synthetic Govt Bond B",
+            "exchangeMic": null,
+            "instrumentType": "BOND",
+            "currency": "EUR",
+            "matchedBy": "asset_id"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000107",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "FIXED_INCOME",
+              "categoryName": "Fixed Income",
+              "categoryKey": "FIXED_INCOME",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000108",
+              "taxonomyId": "instrument_type",
+              "taxonomyName": "Instrument Type",
+              "categoryId": "DEBT_SECURITY",
+              "categoryName": "Bonds",
+              "categoryKey": "DEBT_SECURITY",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

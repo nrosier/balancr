@@ -1,0 +1,104 @@
+{
+  "note": "groupBy class over all accounts. Unclassified value is reported under categoryId __UNKNOWN__. Cash is its own category CASH. The 60/40 asset is split across EQUITY and FIXED_INCOME by weight.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 12,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_allocation",
+        "arguments": {
+          "groupBy": "class"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/10\nretry: 3000\n\nid: 1/10\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 12,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"allocations\":[{\"categoryId\":\"CASH\",\"categoryName\":\"Cash\",\"value\":4134.781999588013,\"percentage\":63.61,\"color\":\"#879a39\"},{\"categoryId\":\"FIXED_INCOME\",\"categoryName\":\"Fixed Income\",\"value\":1120.0,\"percentage\":17.23,\"color\":\"#d14d41\"},{\"categoryId\":\"COMMODITIES\",\"categoryName\":\"Commodities\",\"value\":400.0,\"percentage\":6.15,\"color\":\"#d0a215\"},{\"categoryId\":\"ALTERNATIVES\",\"categoryName\":\"Alternatives\",\"value\":300.0,\"percentage\":4.62,\"color\":\"#8b7ec8\"},{\"categoryId\":\"EQUITY\",\"categoryName\":\"Equity\",\"value\":245.2180004119873,\"percentage\":3.77,\"color\":\"#4385be\"},{\"categoryId\":\"DIGITAL_ASSETS\",\"categoryName\":\"Digital Assets\",\"value\":200.0,\"percentage\":3.08,\"color\":\"#ce5d97\"},{\"categoryId\":\"__UNKNOWN__\",\"categoryName\":\"Unknown\",\"value\":100.0,\"percentage\":1.54,\"color\":\"#878580\"}],\"totalValue\":6500.0,\"currency\":\"EUR\",\"groupBy\":\"class\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\"}"
+          }
+        ],
+        "structuredContent": {
+          "allocations": [
+            {
+              "categoryId": "CASH",
+              "categoryName": "Cash",
+              "value": 4134.781999588013,
+              "percentage": 63.61,
+              "color": "#879a39"
+            },
+            {
+              "categoryId": "FIXED_INCOME",
+              "categoryName": "Fixed Income",
+              "value": 1120.0,
+              "percentage": 17.23,
+              "color": "#d14d41"
+            },
+            {
+              "categoryId": "COMMODITIES",
+              "categoryName": "Commodities",
+              "value": 400.0,
+              "percentage": 6.15,
+              "color": "#d0a215"
+            },
+            {
+              "categoryId": "ALTERNATIVES",
+              "categoryName": "Alternatives",
+              "value": 300.0,
+              "percentage": 4.62,
+              "color": "#8b7ec8"
+            },
+            {
+              "categoryId": "EQUITY",
+              "categoryName": "Equity",
+              "value": 245.2180004119873,
+              "percentage": 3.77,
+              "color": "#4385be"
+            },
+            {
+              "categoryId": "DIGITAL_ASSETS",
+              "categoryName": "Digital Assets",
+              "value": 200.0,
+              "percentage": 3.08,
+              "color": "#ce5d97"
+            },
+            {
+              "categoryId": "__UNKNOWN__",
+              "categoryName": "Unknown",
+              "value": 100.0,
+              "percentage": 1.54,
+              "color": "#878580"
+            }
+          ],
+          "totalValue": 6500.0,
+          "currency": "EUR",
+          "groupBy": "class",
+          "taxonomyId": "asset_classes",
+          "taxonomyName": "Asset Classes"
+        },
+        "isError": false
+      }
+    }
+  }
+}
