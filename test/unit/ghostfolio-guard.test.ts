@@ -40,6 +40,7 @@ const AUTH = '/api/v1/auth/anonymous'
 const SOURCES = [
   'src/adapters/ghostfolio/client.ts',
   'src/adapters/ghostfolio/probe.ts',
+  'src/adapters/ghostfolio/provider.ts',
   'src/adapters/ghostfolio/types.ts',
 ] as const
 

@@ -21,41 +21,28 @@
 import type { Db } from '../../db/index.ts'
 import { logger } from '../../logger.ts'
 import {
-  GhostfolioError,
   fetchAccounts,
   fetchHealth,
   fetchPortfolioDetails,
   fetchPortfolioPerformance,
   resetGhostfolioToken,
 } from './client.ts'
+import {
+  PortfolioError,
+  type ProbeCheck,
+  type ProbeReport,
+  type ProbeStatus,
+} from '../portfolio/types.ts'
 
 const log = logger.child({ module: 'ghostfolio:probe' })
 
-export type ProbeStatus = 'ok' | 'unreachable' | 'shape-mismatch'
-
-export interface ProbeCheck {
-  readonly path: string
-  readonly status: ProbeStatus
-  /** Shape-level facts only — counts and field presence, never values. */
-  readonly detail: string
-  readonly error?: string
-}
-
-export interface ProbeReport {
-  readonly status: ProbeStatus
-  readonly checks: readonly ProbeCheck[]
-  /** Fields we depend on that were absent or empty. Not fatal, but wrong-ish. */
-  readonly warnings: readonly string[]
-  readonly at: Date
-}
-
 /**
  * An HTTP error means "not reachable in a usable state"; a Zod failure means
- * "reachable, but we cannot trust what it said". `GhostfolioError.status` is the
+ * "reachable, but we cannot trust what it said". `PortfolioError.status` is the
  * discriminator: `parse()` throws without one, `request()` throws with one.
  */
 function classify(error: unknown): { status: ProbeStatus; message: string } {
-  if (error instanceof GhostfolioError) {
+  if (error instanceof PortfolioError) {
     return {
       status: error.status === undefined ? 'shape-mismatch' : 'unreachable',
       message: error.message,

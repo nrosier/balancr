@@ -49,8 +49,8 @@
  * than a stored "stop asking about these months" floor, which would then need
  * invalidating the day an older order is imported.
  */
-import { fetchPortfolioPerformance } from '../adapters/ghostfolio/client.ts'
-import type { PortfolioPerformance } from '../adapters/ghostfolio/types.ts'
+import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import type { PortfolioPerformance } from '../adapters/portfolio/types.ts'
 import { config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import { loadAccountMap } from '../domain/aggregate/accounts.ts'
@@ -128,7 +128,12 @@ async function investmentHalf(
   for (const target of rows) {
     let performance: PortfolioPerformance
     try {
-      performance = await fetchPortfolioPerformance(db, tenantId, 'max', target.externalId)
+      performance = await portfolioProvider(db, tenantId).fetchPortfolioPerformance(
+        db,
+        tenantId,
+        'max',
+        target.externalId,
+      )
     } catch (error) {
       log.warn({ err: error, account: target.name }, 'Ghostfolio account series unavailable')
       return { kind: 'unavailable', why: `no performance series for ${target.name}` }
@@ -260,7 +265,10 @@ async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
 
   let performance: PortfolioPerformance | null = null
   try {
-    performance = await fetchPortfolioPerformance(db, tenantId)
+    performance = await portfolioProvider(db, tenantId).fetchPortfolioPerformance(
+      db,
+      tenantId,
+    )
   } catch (error) {
     log.warn(
       { err: error },

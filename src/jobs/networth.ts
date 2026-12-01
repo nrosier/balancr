@@ -13,7 +13,7 @@
  * what it counted.
  */
 import { fetchAccountBalances, fetchAccounts as fetchActualAccounts } from '../adapters/actual/queries.ts'
-import { fetchAccounts as fetchGhostfolioAccounts } from '../adapters/ghostfolio/client.ts'
+import { portfolioProvider } from '../adapters/portfolio/provider.ts'
 import { config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import {
@@ -124,7 +124,7 @@ export async function collectAccountValues(
   const ghostfolioRows = accountMapBySource(rows, 'ghostfolio')
   if (ghostfolioRows.size > 0) {
     try {
-      for (const account of toAccountValues(await fetchGhostfolioAccounts(db, tenantId))) {
+      for (const account of toAccountValues(await portfolioProvider(db, tenantId).fetchAccounts(db, tenantId))) {
         const row = ghostfolioRows.get(account.externalId)
         if (!row) continue
         values.push({

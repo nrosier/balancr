@@ -17,7 +17,7 @@
  * real one does: `range=max` runs to today and only settled months are backfilled.
  */
 import { describe, expect, it } from 'vitest'
-import type { PortfolioPerformance } from '../../src/adapters/ghostfolio/types.ts'
+import type { PortfolioPerformance } from '../../src/adapters/portfolio/types.ts'
 import { chartStart, monthEndValues } from '../../src/domain/portfolio/history.ts'
 
 /** A chart from `[date, value]` pairs; `null` is Ghostfolio omitting the value. */

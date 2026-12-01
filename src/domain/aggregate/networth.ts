@@ -17,12 +17,13 @@
  *
  * Pure. The caller reads `account_map`, fetches balances, and passes both in.
  */
+import type { PortfolioSource } from '../../adapters/portfolio/provider.ts'
 import type { AccountKind } from '../../db/schema.ts'
 
 export interface AccountValue {
   /** `account_map.id`, so a snapshot row can point back at the mapping. */
   accountMapId: string
-  source: 'actual' | 'ghostfolio'
+  source: 'actual' | PortfolioSource
   externalId: string
   name: string
   kind: AccountKind
@@ -49,7 +50,7 @@ export type ExclusionReason =
 export interface Exclusion {
   accountMapId: string
   name: string
-  source: 'actual' | 'ghostfolio'
+  source: 'actual' | PortfolioSource
   valueCents: number
   reason: ExclusionReason
   dedupeGroup: string | null

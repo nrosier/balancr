@@ -23,7 +23,7 @@
  * A null here renders as "not available yet" in the UI. A guess would render as
  * a number, which is the failure mode this whole app is built to avoid.
  */
-import { toBp, type PortfolioPerformance } from '../../adapters/ghostfolio/types.ts'
+import { toBp, type PortfolioPerformance } from '../../adapters/portfolio/types.ts'
 import type { HoldingSnapshot } from './snapshot.ts'
 
 export interface AllocationSlice {

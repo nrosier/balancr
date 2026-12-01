@@ -24,9 +24,10 @@ import { and, eq, inArray } from 'drizzle-orm'
 import type { Db } from '../../db/index.ts'
 import { accountMap } from '../../db/schema.ts'
 import type { AccountKind } from '../../db/schema.ts'
+import type { PortfolioSource } from '../../adapters/portfolio/provider.ts'
 import type { Transaction } from '../audit.ts'
 
-export type AccountSource = 'actual' | 'ghostfolio'
+export type AccountSource = 'actual' | PortfolioSource
 
 /** An account as one of the source systems currently reports it. */
 export interface AccountSighting {
