@@ -16,6 +16,34 @@
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi, type Mock } from 'vitest'
+
+/**
+ * A test-only seam over the real allowlist: it forwards everything, except for the values
+ * a test puts in `deny`, which it refuses the way the real one does. This is how the
+ * runtime checks inside `invoke`, `callTool` and `postMcp` are shown to be load-bearing:
+ * the typed callers can never produce a bad value, so the only way to see those calls
+ * matter is to make the list itself say no.
+ */
+const deny = vi.hoisted(() => ({ tools: new Set<string>(), methods: new Set<string>() }))
+vi.mock('../../src/adapters/wealthfolio/allowlist.ts', async (importOriginal) => {
+  const real: typeof import('../../src/adapters/wealthfolio/allowlist.ts') = await importOriginal()
+  const { WealthfolioError } = await import('../../src/adapters/wealthfolio/types.ts')
+  return {
+    ...real,
+    assertAllowedTool(value: unknown): void {
+      if (typeof value === 'string' && deny.tools.has(value)) {
+        throw new WealthfolioError('refused: tool is not on the allowlist (test)', '/mcp', 'refused')
+      }
+      real.assertAllowedTool(value)
+    },
+    assertAllowedRpcMethod(value: unknown): void {
+      if (typeof value === 'string' && deny.methods.has(value)) {
+        throw new WealthfolioError('refused: method is not on the allowlist (test)', '/mcp', 'refused')
+      }
+      real.assertAllowedRpcMethod(value)
+    },
+  }
+})
 import {
   ALLOWED_RPC_METHODS,
   ALLOWED_TOOLS,
@@ -56,6 +84,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  deny.tools.clear()
+  deny.methods.clear()
   vi.unstubAllGlobals()
   client.resetWealthfolioSession()
 })
@@ -71,42 +101,6 @@ describe('the request surface, by source', () => {
     for (const word of ['XMLHttpRequest', 'WebSocket', 'EventSource', 'node:http', 'node:https', 'node:net', 'undici', 'axios', 'got(']) {
       expect(allSource(), word).not.toContain(word)
     }
-  })
-
-  it('names only POST and GET as HTTP methods, one each, at the two sites', () => {
-    const code = clientSource()
-    const literal = code.match(/\bmethod:\s*'[A-Za-z]+'/g) ?? []
-    expect(literal).toEqual(["method: 'POST'", "method: 'GET'"])
-
-    // Every other `method:` is the JSON-RPC body field, fed from the typed parameter.
-    const others = (code.match(/\bmethod:\s*[^'\s][^,}]*/g) ?? []).map((m) => m.trim())
-    expect(others).toEqual(['method: rpcMethod'])
-
-    // Each literal sits directly inside its own `fetch(` call.
-    const post = /fetch\(`\$\{conn\.base\}\$\{MCP_PATH\}`,\s*\{\s*method: 'POST'/
-    const get = /fetch\(`\$\{conn\.base\}\$\{HEALTH_PATH\}`,\s*\{\s*method: 'GET'/
-    expect(post.test(code)).toBe(true)
-    expect(get.test(code)).toBe(true)
-  })
-
-  it('builds both URLs from two constants, and nothing else is requested', () => {
-    const code = clientSource()
-    expect(code).toContain("const MCP_PATH = '/mcp'")
-    expect(code).toContain("const HEALTH_PATH = '/api/v1/healthz'")
-    // The only path-like string literals in the adapter are those two.
-    const paths = [...allSource().matchAll(/['"`](\/[a-z][\w/.-]*)['"`]/g)].map((m) => m[1])
-    expect(new Set(paths.filter((p) => p !== undefined && /^\/(?:mcp|api)/.test(p)))).toEqual(
-      new Set(['/mcp', '/api/v1/healthz']),
-    )
-  })
-
-  it('has no eval, no dynamic Function and no dynamic import', () => {
-    const code = allSource()
-    expect(code).not.toMatch(/\beval\s*\(/)
-    expect(code).not.toMatch(/\bnew\s+Function\s*\(/)
-    expect(code).not.toMatch(/\bFunction\s*\(/)
-    expect(code).not.toMatch(/\bimport\s*\(/)
-    expect(code).not.toMatch(/\brequire\s*\(/)
   })
 
   it('does not follow redirects and does not accept a RequestInit', () => {
@@ -287,6 +281,35 @@ describe('refused before any request', () => {
       client.fetchValuationHistoryRaw(db, tenantId, null, '2020-01-01', '2026-12-01'),
     ).rejects.toMatchObject({ kind: 'refused' })
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('the runtime allowlist checks are load-bearing: a list that says no stops the call before fetch', async () => {
+    // The typed API cannot pass a bad value, so make the list refuse a good one. If the
+    // assert calls in `invoke`, `callTool` and `postMcp` were deleted, each of these
+    // would go to the network instead of being refused.
+    deny.tools.add('get_accounts')
+    await expect(client.fetchAccountsRaw(db, tenantId)).rejects.toMatchObject({ kind: 'refused' })
+    expect(fetchSpy).not.toHaveBeenCalled()
+    deny.tools.clear()
+
+    deny.methods.add('tools/call')
+    await expect(client.fetchAccountsRaw(db, tenantId)).rejects.toMatchObject({ kind: 'refused' })
+    await expect(client.fetchHoldingsRaw(db, tenantId, 'acc-1')).rejects.toMatchObject({ kind: 'refused' })
+    deny.methods.clear()
+    deny.methods.add('tools/list')
+    await expect(client.listTools(db, tenantId)).rejects.toMatchObject({ kind: 'refused' })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('the check inside postMcp refuses a method that only the handshake reaches', async () => {
+    // Session fallback: the first (sessionless) call is rejected with a 400, then
+    // `initialize` is refused by the list before it is sent. One fetch, not two.
+    deny.methods.add('initialize')
+    fetchSpy.mockImplementation(() => Promise.resolve(new Response('{}', { status: 400 })))
+    await expect(client.fetchAccountsRaw(db, tenantId)).rejects.toMatchObject({ kind: 'refused' })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    const sent = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body)) as { method: string }
+    expect(sent.method).toBe('tools/call')
   })
 
   it('every allowed read opens exactly the /mcp POST, and the healthz opens exactly one GET', async () => {

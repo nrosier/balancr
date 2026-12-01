@@ -128,6 +128,40 @@ describe('the PAT and URL stay out of logs and errors', () => {
     assertClean()
   })
 
+  it('on an echoed token that has no wfp_ prefix, so only the exact-match scrub can catch it', async () => {
+    const plain = 'tok-9f8e7d6c'
+    pointTenantAt(db, tenantId, url, plain)
+    const echo = `rejected credential ${plain} for ${url}`
+    vi.stubGlobal('fetch', (_input: string | URL, init?: RequestInit) => {
+      const id = (JSON.parse(String(init?.body)) as { id: number }).id
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: echo }] } }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+    })
+    const toolError = await failure(() => client.fetchAccountsRaw(db, tenantId))
+    expect(toolError).toContain('failed on the server')
+
+    // The same echo in a JSON-RPC error and an HTTP error body.
+    vi.stubGlobal('fetch', (_input: string | URL, init?: RequestInit) => {
+      const id = (JSON.parse(String(init?.body)) as { id: number }).id
+      return Promise.resolve(
+        new Response(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32000, message: echo } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+    })
+    await failure(() => client.fetchAccountsRaw(db, tenantId))
+
+    const everything = [...logged.lines, ...messages].join('\n')
+    expect(everything).not.toContain(plain)
+    expect(everything).not.toContain('9f8e7d6c')
+    expect(everything).not.toContain(url)
+  })
+
   it('on a server that echoes them in a JSON-RPC error and an HTTP error', async () => {
     let n = 0
     vi.stubGlobal('fetch', (_input: string | URL, init?: RequestInit) => {

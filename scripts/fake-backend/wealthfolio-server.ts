@@ -22,6 +22,10 @@
  *   history-501       every `get_valuation_history` replays the 501-day capture (400 rows).
  *   bad-pat           every `/mcp` request is answered 401.
  *   sse (default) / json     reply framing.
+ *   streaming-endless every `/mcp` reply (and the healthz) is a 200 whose body is written
+ *                     in chunks until the client disconnects; counted in `disconnects`.
+ *   huge-length       every `/mcp` reply declares a `content-length` above any sane cap
+ *                     and sends one byte, then waits; the client must not wait for the rest.
  *   text-only         drop `structuredContent`, keeping the double-encoded `content[0].text`.
  *
  * Run: `npm run fake:wealthfolio`. Port defaults to 4334, override with
@@ -47,6 +51,8 @@ export const FAKE_MODES = [
   'sse',
   'json',
   'text-only',
+  'streaming-endless',
+  'huge-length',
 ] as const
 export type FakeMode = (typeof FAKE_MODES)[number]
 
@@ -75,6 +81,11 @@ export interface FakeWealthfolio {
   /** Forget every issued session id: the next call on an old id is "unknown session". */
   expireSessions(): void
   setModes(modes: readonly FakeMode[]): void
+  /** How many responses the client abandoned before the server finished them. */
+  readonly disconnects: number
+  /** Resolves once `disconnects` is at least `count`. No polling, no sleep. */
+  untilDisconnects(count: number): Promise<void>
+  /** Safe to call more than once. */
   close(): Promise<void>
 }
 
@@ -153,6 +164,37 @@ export async function startFakeWealthfolio(options: FakeOptions = {}): Promise<F
   const sessions = new Set<string>()
   const requests: RecordedRequest[] = []
   let failures: { status: number; left: number } | null = null
+  let disconnects = 0
+  let closing: Promise<void> | undefined
+  const disconnectWaiters: { count: number; resolve: () => void }[] = []
+  const noteDisconnect = (): void => {
+    disconnects += 1
+    for (const waiter of disconnectWaiters.splice(0)) {
+      if (disconnects >= waiter.count) waiter.resolve()
+      else disconnectWaiters.push(waiter)
+    }
+  }
+
+  /** Writes a body that never ends, until the client goes away. */
+  function streamForever(res: ServerResponse): void {
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    const chunk = Buffer.alloc(64 * 1024, 0x20)
+    let open = true
+    const pump = (): void => {
+      while (open) {
+        if (!res.write(chunk)) {
+          res.once('drain', pump)
+          return
+        }
+      }
+    }
+    res.once('close', () => {
+      if (!open) return
+      open = false
+      noteDisconnect()
+    })
+    pump()
+  }
 
   /** The capture that answers this call, by mode and arguments. */
   function answer(tool: string, args: Json): unknown {
@@ -247,6 +289,17 @@ export async function startFakeWealthfolio(options: FakeOptions = {}): Promise<F
     }
     requests.push({ method: 'POST', path: '/mcp', headers, rpcMethod, tool, args })
 
+    if (modes.has('streaming-endless')) {
+      streamForever(res)
+      return
+    }
+    if (modes.has('huge-length')) {
+      res.writeHead(200, { 'content-type': 'application/json', 'content-length': String(64 * 1024 * 1024) })
+      res.write(' ')
+      res.once('close', noteDisconnect)
+      return
+    }
+
     if (failures !== null && failures.left > 0) {
       failures.left -= 1
       res.writeHead(failures.status, { 'content-type': 'application/json' })
@@ -323,6 +376,10 @@ export async function startFakeWealthfolio(options: FakeOptions = {}): Promise<F
       try {
         if (req.method === 'GET' && path === '/api/v1/healthz') {
           requests.push({ method: 'GET', path, headers: {}, rpcMethod: null, tool: null, args: null })
+          if (modes.has('streaming-endless')) {
+            streamForever(res)
+            return
+          }
           res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' })
           res.end('ok')
           return
@@ -355,11 +412,20 @@ export async function startFakeWealthfolio(options: FakeOptions = {}): Promise<F
     setModes(next) {
       modes = new Set(next)
     },
-    close: () =>
-      new Promise<void>((resolve) => {
+    get disconnects() {
+      return disconnects
+    },
+    untilDisconnects(count) {
+      if (disconnects >= count) return Promise.resolve()
+      return new Promise<void>((resolve) => disconnectWaiters.push({ count, resolve }))
+    },
+    close: () => {
+      closing ??= new Promise<void>((resolve) => {
         server.closeAllConnections()
         server.close(() => resolve())
-      }),
+      })
+      return closing
+    },
   }
 }
 
