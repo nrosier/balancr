@@ -1,0 +1,70 @@
+{
+  "note": "Drill-down: groupBy class, taxonomyId asset_classes, categoryId FIXED_INCOME, values copied from the previous allocation response.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 14,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_allocation",
+        "arguments": {
+          "groupBy": "class",
+          "taxonomyId": "asset_classes",
+          "categoryId": "FIXED_INCOME"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/12\nretry: 3000\n\nid: 1/12\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 14,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"totalValue\":1120.0,\"currency\":\"EUR\",\"groupBy\":\"class\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"holdings\":[{\"symbol\":\"ZZ00000000028\",\"name\":\"Synthetic Govt Bond B\",\"value\":1000.0,\"weight\":89.29},{\"symbol\":\"ZZ00000000077\",\"name\":\"Synthetic Balanced Fund H\",\"value\":120.0,\"weight\":10.71}],\"categoryName\":\"Fixed Income\"}"
+          }
+        ],
+        "structuredContent": {
+          "totalValue": 1120.0,
+          "currency": "EUR",
+          "groupBy": "class",
+          "taxonomyId": "asset_classes",
+          "taxonomyName": "Asset Classes",
+          "holdings": [
+            {
+              "symbol": "ZZ00000000028",
+              "name": "Synthetic Govt Bond B",
+              "value": 1000.0,
+              "weight": 89.29
+            },
+            {
+              "symbol": "ZZ00000000077",
+              "name": "Synthetic Balanced Fund H",
+              "value": 120.0,
+              "weight": 10.71
+            }
+          ],
+          "categoryName": "Fixed Income"
+        },
+        "isError": false
+      }
+    }
+  }
+}

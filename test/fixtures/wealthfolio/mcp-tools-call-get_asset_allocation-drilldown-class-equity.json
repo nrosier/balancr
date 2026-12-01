@@ -1,0 +1,76 @@
+{
+  "note": "Drill-down: groupBy class, taxonomyId asset_classes, categoryId EQUITY, values copied from the previous allocation response.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 13,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_allocation",
+        "arguments": {
+          "groupBy": "class",
+          "taxonomyId": "asset_classes",
+          "categoryId": "EQUITY"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/11\nretry: 3000\n\nid: 1/11\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 13,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"totalValue\":245.2180004119873,\"currency\":\"EUR\",\"groupBy\":\"class\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"holdings\":[{\"symbol\":\"ZZ00000000077\",\"name\":\"Synthetic Balanced Fund H\",\"value\":180.0,\"weight\":73.4},{\"symbol\":\"ZZ00000000051\",\"name\":\"Synthetic Dollar Corp F\",\"value\":55.218000411987305,\"weight\":22.52},{\"symbol\":\"ZZ00000000010\",\"name\":\"Synthetic Index Fund A\",\"value\":10.0,\"weight\":4.08}],\"categoryName\":\"Equity\"}"
+          }
+        ],
+        "structuredContent": {
+          "totalValue": 245.2180004119873,
+          "currency": "EUR",
+          "groupBy": "class",
+          "taxonomyId": "asset_classes",
+          "taxonomyName": "Asset Classes",
+          "holdings": [
+            {
+              "symbol": "ZZ00000000077",
+              "name": "Synthetic Balanced Fund H",
+              "value": 180.0,
+              "weight": 73.4
+            },
+            {
+              "symbol": "ZZ00000000051",
+              "name": "Synthetic Dollar Corp F",
+              "value": 55.218000411987305,
+              "weight": 22.52
+            },
+            {
+              "symbol": "ZZ00000000010",
+              "name": "Synthetic Index Fund A",
+              "value": 10.0,
+              "weight": 4.08
+            }
+          ],
+          "categoryName": "Equity"
+        },
+        "isError": false
+      }
+    }
+  }
+}

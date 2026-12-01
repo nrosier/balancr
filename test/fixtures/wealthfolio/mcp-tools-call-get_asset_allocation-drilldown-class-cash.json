@@ -1,0 +1,76 @@
+{
+  "note": "Drill-down: groupBy class, taxonomyId asset_classes, categoryId CASH, values copied from the previous allocation response.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 18,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_allocation",
+        "arguments": {
+          "groupBy": "class",
+          "taxonomyId": "asset_classes",
+          "categoryId": "CASH"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/16\nretry: 3000\n\nid: 1/16\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 18,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"totalValue\":4134.781999588013,\"currency\":\"EUR\",\"groupBy\":\"class\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"holdings\":[{\"symbol\":\"EUR\",\"name\":\"Cash (EUR)\",\"value\":2690.0,\"weight\":65.06},{\"symbol\":\"EUR\",\"name\":\"Cash (EUR)\",\"value\":1500.0,\"weight\":36.28},{\"symbol\":\"USD\",\"name\":\"Cash (USD)\",\"value\":-55.218000411987305,\"weight\":-1.34}],\"categoryName\":\"Cash\"}"
+          }
+        ],
+        "structuredContent": {
+          "totalValue": 4134.781999588013,
+          "currency": "EUR",
+          "groupBy": "class",
+          "taxonomyId": "asset_classes",
+          "taxonomyName": "Asset Classes",
+          "holdings": [
+            {
+              "symbol": "EUR",
+              "name": "Cash (EUR)",
+              "value": 2690.0,
+              "weight": 65.06
+            },
+            {
+              "symbol": "EUR",
+              "name": "Cash (EUR)",
+              "value": 1500.0,
+              "weight": 36.28
+            },
+            {
+              "symbol": "USD",
+              "name": "Cash (USD)",
+              "value": -55.218000411987305,
+              "weight": -1.34
+            }
+          ],
+          "categoryName": "Cash"
+        },
+        "isError": false
+      }
+    }
+  }
+}

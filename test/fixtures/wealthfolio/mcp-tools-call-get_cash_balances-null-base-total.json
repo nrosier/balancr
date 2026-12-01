@@ -1,0 +1,110 @@
+{
+  "note": "Cash account in a currency (XTS) with no FX rate to base currency. Per-currency balance is present, totalBaseCurrency is null and so is grandTotalBase.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "get_cash_balances",
+        "arguments": {}
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/0\nretry: 3000\n\nid: 1/0\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"accounts\":[{\"accountId\":\"00000000-0000-4000-8000-000000000123\",\"accountName\":\"Synthetic Brokerage\",\"accountCurrency\":\"EUR\",\"balances\":[{\"currency\":\"USD\",\"amount\":-60.0},{\"currency\":\"EUR\",\"amount\":2690.0}],\"status\":\"ready\",\"totalAccountCurrency\":2634.7819995880127,\"totalBaseCurrency\":2634.7819995880127},{\"accountId\":\"00000000-0000-4000-8000-000000000124\",\"accountName\":\"Synthetic Cash Account\",\"accountCurrency\":\"EUR\",\"balances\":[{\"currency\":\"EUR\",\"amount\":1500.0}],\"status\":\"ready\",\"totalAccountCurrency\":1500.0,\"totalBaseCurrency\":1500.0},{\"accountId\":\"00000000-0000-4000-8000-000000000102\",\"accountName\":\"Synthetic Null Money Account\",\"accountCurrency\":\"EUR\",\"balances\":[{\"currency\":\"EUR\",\"amount\":70.0}],\"status\":\"ready\",\"totalAccountCurrency\":70.0,\"totalBaseCurrency\":70.0},{\"accountId\":\"00000000-0000-4000-8000-000000000125\",\"accountName\":\"Synthetic Odd Currency XTS\",\"accountCurrency\":\"XTS\",\"balances\":[{\"currency\":\"XTS\",\"amount\":100.0}],\"status\":\"ready\",\"totalAccountCurrency\":100.0,\"totalBaseCurrency\":null}],\"grandTotalBase\":null,\"baseCurrency\":\"EUR\"}"
+          }
+        ],
+        "structuredContent": {
+          "accounts": [
+            {
+              "accountId": "00000000-0000-4000-8000-000000000123",
+              "accountName": "Synthetic Brokerage",
+              "accountCurrency": "EUR",
+              "balances": [
+                {
+                  "currency": "USD",
+                  "amount": -60.0
+                },
+                {
+                  "currency": "EUR",
+                  "amount": 2690.0
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 2634.7819995880127,
+              "totalBaseCurrency": 2634.7819995880127
+            },
+            {
+              "accountId": "00000000-0000-4000-8000-000000000124",
+              "accountName": "Synthetic Cash Account",
+              "accountCurrency": "EUR",
+              "balances": [
+                {
+                  "currency": "EUR",
+                  "amount": 1500.0
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 1500.0,
+              "totalBaseCurrency": 1500.0
+            },
+            {
+              "accountId": "00000000-0000-4000-8000-000000000102",
+              "accountName": "Synthetic Null Money Account",
+              "accountCurrency": "EUR",
+              "balances": [
+                {
+                  "currency": "EUR",
+                  "amount": 70.0
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 70.0,
+              "totalBaseCurrency": 70.0
+            },
+            {
+              "accountId": "00000000-0000-4000-8000-000000000125",
+              "accountName": "Synthetic Odd Currency XTS",
+              "accountCurrency": "XTS",
+              "balances": [
+                {
+                  "currency": "XTS",
+                  "amount": 100.0
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 100.0,
+              "totalBaseCurrency": null
+            }
+          ],
+          "grandTotalBase": null,
+          "baseCurrency": "EUR"
+        },
+        "isError": false
+      }
+    }
+  }
+}

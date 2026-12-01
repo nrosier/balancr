@@ -1,0 +1,92 @@
+{
+  "note": "One asset with two asset_classes rows: EQUITY 6000 and FIXED_INCOME 4000 basis points (a 60/40 split). Weights of one taxonomy sum to 10000.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "ZZ00000000077"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/5\nretry: 3000\n\nid: 1/5\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"ZZ00000000077\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000118\",\"label\":\"ZZ00000000077 - Synthetic Balanced Fund H\",\"displayCode\":\"ZZ00000000077\",\"symbol\":\"ZZ00000000077\",\"name\":\"Synthetic Balanced Fund H\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"currency\":\"EUR\",\"matchedBy\":\"symbol\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000000119\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"EQUITY\",\"categoryName\":\"Equity\",\"categoryKey\":\"EQUITY\",\"weightBasisPoints\":6000,\"source\":\"MANUAL\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000000120\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"FIXED_INCOME\",\"categoryName\":\"Fixed Income\",\"categoryKey\":\"FIXED_INCOME\",\"weightBasisPoints\":4000,\"source\":\"MANUAL\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000000121\",\"taxonomyId\":\"instrument_type\",\"taxonomyName\":\"Instrument Type\",\"categoryId\":\"STOCK_COMMON\",\"categoryName\":\"Stock\",\"categoryKey\":\"STOCK_COMMON\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "ZZ00000000077",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000118",
+            "label": "ZZ00000000077 - Synthetic Balanced Fund H",
+            "displayCode": "ZZ00000000077",
+            "symbol": "ZZ00000000077",
+            "name": "Synthetic Balanced Fund H",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "currency": "EUR",
+            "matchedBy": "symbol"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000119",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "EQUITY",
+              "categoryName": "Equity",
+              "categoryKey": "EQUITY",
+              "weightBasisPoints": 6000,
+              "source": "MANUAL"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000120",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "FIXED_INCOME",
+              "categoryName": "Fixed Income",
+              "categoryKey": "FIXED_INCOME",
+              "weightBasisPoints": 4000,
+              "source": "MANUAL"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000121",
+              "taxonomyId": "instrument_type",
+              "taxonomyName": "Instrument Type",
+              "categoryId": "STOCK_COMMON",
+              "categoryName": "Stock",
+              "categoryKey": "STOCK_COMMON",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

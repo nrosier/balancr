@@ -1,0 +1,73 @@
+{
+  "note": "Same asset as the equity capture, with the optional taxonomyId filter. Only that taxonomy is returned.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 9,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "ZZ00000000010",
+          "taxonomyId": "asset_classes"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/7\nretry: 3000\n\nid: 1/7\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 9,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"ZZ00000000010\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000115\",\"label\":\"ZZ00000000010 - Synthetic Index Fund A\",\"displayCode\":\"ZZ00000000010\",\"symbol\":\"ZZ00000000010\",\"name\":\"Synthetic Index Fund A\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"currency\":\"EUR\",\"matchedBy\":\"symbol\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000000116\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"EQUITY\",\"categoryName\":\"Equity\",\"categoryKey\":\"EQUITY\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "ZZ00000000010",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000115",
+            "label": "ZZ00000000010 - Synthetic Index Fund A",
+            "displayCode": "ZZ00000000010",
+            "symbol": "ZZ00000000010",
+            "name": "Synthetic Index Fund A",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "currency": "EUR",
+            "matchedBy": "symbol"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000116",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "EQUITY",
+              "categoryName": "Equity",
+              "categoryKey": "EQUITY",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

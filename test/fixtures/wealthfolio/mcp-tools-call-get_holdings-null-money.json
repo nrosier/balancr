@@ -1,0 +1,84 @@
+{
+  "note": "Account holding a market-priced asset (quoteMode MARKET) that has no stored quote (the throwaway instance cannot reach a market-data provider, so the lookup failed). marketValueBase, price and the gain fields are null for that row; the response totalValue is null.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "tools/call",
+      "params": {
+        "name": "get_holdings",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000102",
+          "viewMode": "table"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/1\nretry: 3000\n\nid: 1/1\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"holdings\":[{\"account\":\"Synthetic Null Money Account\",\"assetId\":\"00000000-0000-4000-8000-000000000101\",\"symbol\":\"ZZNOQUOTE1\",\"name\":\"Synthetic Unpriced Asset I\",\"instrumentType\":\"EQUITY\",\"holdingType\":\"Security\",\"openDate\":\"2026-03-16\",\"quantity\":2.0,\"marketValueBase\":null,\"costBasisBase\":30.0,\"unrealizedGainPct\":null,\"realizedGainBase\":0.0,\"totalGainBase\":null,\"totalGainPct\":null,\"incomeBase\":0.0,\"totalReturnBase\":null,\"totalReturnPct\":null,\"returnBasisBase\":30.0,\"dayChangePct\":null,\"weight\":null,\"currency\":\"EUR\",\"localCurrency\":\"EUR\",\"marketValueLocal\":null,\"costBasisLocal\":30.0,\"fxRate\":1.0}],\"totalValue\":null,\"currency\":\"EUR\",\"accountScope\":\"00000000-0000-4000-8000-000000000102\",\"viewMode\":\"table\",\"truncated\":true,\"originalCount\":2}"
+          }
+        ],
+        "structuredContent": {
+          "holdings": [
+            {
+              "account": "Synthetic Null Money Account",
+              "assetId": "00000000-0000-4000-8000-000000000101",
+              "symbol": "ZZNOQUOTE1",
+              "name": "Synthetic Unpriced Asset I",
+              "instrumentType": "EQUITY",
+              "holdingType": "Security",
+              "openDate": "2026-03-16",
+              "quantity": 2.0,
+              "marketValueBase": null,
+              "costBasisBase": 30.0,
+              "unrealizedGainPct": null,
+              "realizedGainBase": 0.0,
+              "totalGainBase": null,
+              "totalGainPct": null,
+              "incomeBase": 0.0,
+              "totalReturnBase": null,
+              "totalReturnPct": null,
+              "returnBasisBase": 30.0,
+              "dayChangePct": null,
+              "weight": null,
+              "currency": "EUR",
+              "localCurrency": "EUR",
+              "marketValueLocal": null,
+              "costBasisLocal": 30.0,
+              "fxRate": 1.0
+            }
+          ],
+          "totalValue": null,
+          "currency": "EUR",
+          "accountScope": "00000000-0000-4000-8000-000000000102",
+          "viewMode": "table",
+          "truncated": true,
+          "originalCount": 2
+        },
+        "isError": false
+      }
+    }
+  }
+}

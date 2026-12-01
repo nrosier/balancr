@@ -1,0 +1,82 @@
+{
+  "note": "Instrument type CRYPTO gives DIGITAL_ASSETS automatically. Instrument_type category is CRYPTO_NATIVE.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "ZZCOIN001"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/4\nretry: 3000\n\nid: 1/4\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"ZZCOIN001\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000112\",\"label\":\"ZZCOIN001 - Synthetic Coin E\",\"displayCode\":\"ZZCOIN001\",\"symbol\":\"ZZCOIN001\",\"name\":\"Synthetic Coin E\",\"exchangeMic\":null,\"instrumentType\":\"CRYPTO\",\"currency\":\"EUR\",\"matchedBy\":\"symbol\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000000113\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"DIGITAL_ASSETS\",\"categoryName\":\"Digital Assets\",\"categoryKey\":\"DIGITAL_ASSETS\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000000114\",\"taxonomyId\":\"instrument_type\",\"taxonomyName\":\"Instrument Type\",\"categoryId\":\"CRYPTO_NATIVE\",\"categoryName\":\"Cryptocurrency\",\"categoryKey\":\"CRYPTO_NATIVE\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "ZZCOIN001",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000112",
+            "label": "ZZCOIN001 - Synthetic Coin E",
+            "displayCode": "ZZCOIN001",
+            "symbol": "ZZCOIN001",
+            "name": "Synthetic Coin E",
+            "exchangeMic": null,
+            "instrumentType": "CRYPTO",
+            "currency": "EUR",
+            "matchedBy": "symbol"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000113",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "DIGITAL_ASSETS",
+              "categoryName": "Digital Assets",
+              "categoryKey": "DIGITAL_ASSETS",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000000114",
+              "taxonomyId": "instrument_type",
+              "taxonomyName": "Instrument Type",
+              "categoryId": "CRYPTO_NATIVE",
+              "categoryName": "Cryptocurrency",
+              "categoryKey": "CRYPTO_NATIVE",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "note": "startDate after endDate.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 23,
+      "method": "tools/call",
+      "params": {
+        "name": "get_valuation_history",
+        "arguments": {
+          "startDate": "2026-03-06",
+          "endDate": "2026-02-27"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/21\nretry: 3000\n\nid: 1/21\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 23,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"valuations\":[],\"accountScope\":\"all\",\"currency\":\"EUR\",\"startDate\":\"2026-03-06\",\"endDate\":\"2026-02-27\"}"
+          }
+        ],
+        "structuredContent": {
+          "valuations": [],
+          "accountScope": "all",
+          "currency": "EUR",
+          "startDate": "2026-03-06",
+          "endDate": "2026-02-27"
+        },
+        "isError": false
+      }
+    }
+  }
+}

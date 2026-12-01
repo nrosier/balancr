@@ -1,0 +1,54 @@
+{
+  "note": "Account with no activity.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 26,
+      "method": "tools/call",
+      "params": {
+        "name": "get_holdings",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000127",
+          "viewMode": "table"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/24\nretry: 3000\n\nid: 1/24\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 26,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"holdings\":[],\"totalValue\":-0.0,\"currency\":\"EUR\",\"accountScope\":\"00000000-0000-4000-8000-000000000127\",\"viewMode\":\"table\"}"
+          }
+        ],
+        "structuredContent": {
+          "holdings": [],
+          "totalValue": -0.0,
+          "currency": "EUR",
+          "accountScope": "00000000-0000-4000-8000-000000000127",
+          "viewMode": "table"
+        },
+        "isError": false
+      }
+    }
+  }
+}

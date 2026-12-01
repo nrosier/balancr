@@ -1,0 +1,61 @@
+{
+  "note": "An asset with all assignments removed. Not an error: assignments is an empty array and resolvedAsset is still filled.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "ZZ00000000069"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "id: 0/6\nretry: 3000\n\nid: 1/6\n\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"ZZ00000000069\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000122\",\"label\":\"ZZ00000000069 - Synthetic Unclassified G\",\"displayCode\":\"ZZ00000000069\",\"symbol\":\"ZZ00000000069\",\"name\":\"Synthetic Unclassified G\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"currency\":\"EUR\",\"matchedBy\":\"symbol\"},\"assignments\":[]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "ZZ00000000069",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000122",
+            "label": "ZZ00000000069 - Synthetic Unclassified G",
+            "displayCode": "ZZ00000000069",
+            "symbol": "ZZ00000000069",
+            "name": "Synthetic Unclassified G",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "currency": "EUR",
+            "matchedBy": "symbol"
+          },
+          "assignments": []
+        },
+        "isError": false
+      }
+    }
+  }
+}
