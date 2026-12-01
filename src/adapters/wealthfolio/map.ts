@@ -74,7 +74,23 @@ function requiredCents(path: string, value: number | null | undefined): number {
   if (value === null || value === undefined) {
     throw shape(`${path} is null; Wealthfolio reported no figure, so nothing is totalled from it`)
   }
-  return toCentsStrict(value)
+  return guardRange(path, () => toCentsStrict(value))
+}
+
+/**
+ * `classes.ts` throws a plain `RangeError` when an amount is outside its exact range. That is
+ * not a `WealthfolioError`, and `probe.ts` would read it as an unreachable server. Rethrown here
+ * as a `shape` error that names the path and never the value.
+ */
+function guardRange<T>(path: string, compute: () => T): T {
+  try {
+    return compute()
+  } catch (error) {
+    if (error instanceof RangeError) {
+      throw shape(`${path} is out of the range Balancr can total exactly; nothing is totalled from it`)
+    }
+    throw error
+  }
 }
 
 /** A base-currency check. A present, different code throws; an absent one throws if required. */
@@ -184,6 +200,8 @@ interface AccountHoldings {
   readonly accountId: string
   readonly valueCents: number
   readonly rows: PortfolioHolding[]
+  /** The asset id each row in `rows` came from, index for index. Used only for key collisions. */
+  readonly owners: string[]
   readonly warnings: string[]
 }
 
@@ -249,7 +267,7 @@ function mapRow(
   index: number,
   row: WealthfolioHoldings['holdings'][number],
   ctx: Context,
-): { rows: PortfolioHolding[]; valueCents: number; warnings: string[] } {
+): { rows: PortfolioHolding[]; owners: string[]; valueCents: number; warnings: string[] } {
   const path = `get_holdings.holdings[${index}]`
   const assetId = nonEmpty(row.assetId)
   if (assetId === undefined) throw shape(`${path}.assetId is missing`)
@@ -277,9 +295,11 @@ function mapRow(
     if (part.warning !== null) warnings.push(`${path}: ${part.warning}`)
   }
 
-  const shares = apportionCents(
-    valueCents,
-    parts.map((part, k) => ({ key: String(k), weightBasisPoints: part.weightBasisPoints })),
+  const shares = guardRange(path, () =>
+    apportionCents(
+      valueCents,
+      parts.map((part, k) => ({ key: String(k), weightBasisPoints: part.weightBasisPoints })),
+    ),
   )
   const dominant = dominantIndex(parts)
   const name = row.name ?? null
@@ -307,7 +327,7 @@ function mapRow(
     throw shape(`${path}: class split produced two rows with the same key`)
   }
 
-  return { rows, valueCents, warnings }
+  return { rows, owners: rows.map(() => assetId), valueCents, warnings }
 }
 
 /** One account's `get_holdings` answer: row by row, then reconciled against its own total. */
@@ -330,15 +350,18 @@ function mapAccountHoldings(
   // Rows first, so a null figure is named before anything else about the answer. The scope
   // check follows: an answer for "all" accounts must never be counted as one account's.
   const rows: PortfolioHolding[] = []
+  const owners: string[] = []
   const warnings: string[] = []
   let valueCents = 0
   answer.holdings.forEach((row, index) => {
     const mapped = mapRow(index, row, ctx)
     rows.push(...mapped.rows)
+    owners.push(...mapped.owners)
     warnings.push(...mapped.warnings)
     valueCents += mapped.valueCents
   })
-  if (answer.accountScope !== null && answer.accountScope !== undefined && answer.accountScope !== accountId) {
+  // Finding 2: a null or absent scope is not evidence. The answer must name this account.
+  if (answer.accountScope !== accountId) {
     throw shape(`${label} answered for a different account than the one asked for`)
   }
 
@@ -349,7 +372,7 @@ function mapAccountHoldings(
     throw shape(`${label} rows do not add up to its totalValue; a row may be missing`)
   }
 
-  return { accountId, valueCents, rows, warnings }
+  return { accountId, valueCents, rows, owners, warnings }
 }
 
 /** True when any row of a `get_holdings` answer has no value or no price. */
@@ -415,6 +438,23 @@ function build(input: PortfolioInput): Built {
     if (answer === undefined) throw shape('get_holdings was not read for an included account')
     return mapAccountHoldings(account.id, answer, base, ctx)
   })
+
+  // Finding 4. `toHoldingSnapshots` keys a position on `isin ?? symbol`. Two distinct assets that
+  // produce the same key would merge silently, so they are refused. One asset split across
+  // classes keeps one ISIN (or one symbol) for its dominant part, and its suffixed parts are
+  // keyed `<symbol>#CLASS`, so the same asset never collides with itself here.
+  const owner = new Map<string, string>()
+  for (const entry of accountHoldings) {
+    entry.rows.forEach((row, i) => {
+      const key = row.isin ?? row.symbol ?? ''
+      const assetOwner = entry.owners[i]!
+      const seen = owner.get(key)
+      if (seen !== undefined && seen !== assetOwner) {
+        throw shape('get_holdings: two distinct assets produce the same instrument key')
+      }
+      owner.set(key, assetOwner)
+    })
+  }
 
   const cash = mapCash(input.cash, base, includedIds)
   return {
@@ -493,7 +533,9 @@ export function mapAccounts(input: PortfolioInput): { accounts: PortfolioAccount
     }
   })
 
-  return { accounts: { accounts }, warnings }
+  // Finding A: the holdings and cash warnings (D3 unmapped class, partial classification,
+  // negative cash) are part of this answer too, and must reach the caller.
+  return { accounts: { accounts }, warnings: [...built.warnings, ...warnings] }
 }
 
 // ---------------------------------------------------------------------------
@@ -501,9 +543,19 @@ export function mapAccounts(input: PortfolioInput): { accounts: PortfolioAccount
 // ---------------------------------------------------------------------------
 
 export interface HistoryForAccount {
+  /** The account these windows were requested for. Each window's `accountScope` must equal it. */
+  readonly accountId: string
+  /** The account's `trackingMode` from `get_accounts`. Only `TRANSACTIONS` has a true history. */
+  readonly trackingMode: string | null
+  /** How many positions `get_holdings` returned for the account. Used only for a warning. */
+  readonly positionCount: number
   /** The windows read for this account, in any order. */
   readonly windows: readonly WealthfolioValuationHistory[]
-  /** True when any holding in the account is unpriced (see `hasUnpricedHoldings`). */
+  /**
+   * True when any holding in the account is unpriced. Derive it with `hasUnpricedHoldings` from
+   * the same `get_holdings` answer the account's holdings were built from, never from a separate
+   * flag. The mapper cannot see the holdings answer, so the caller carries that obligation.
+   */
   readonly unpricedHoldings: boolean
 }
 
@@ -515,6 +567,16 @@ export interface StitchedHistory {
 
 function dayNumber(date: string): number {
   return Date.parse(`${date}T00:00:00Z`) / DAY_MS
+}
+
+/**
+ * True only for a real calendar date. `Date.parse` rolls `2026-02-30` over to 1 March, so the
+ * parsed date is read back and must match the input exactly. Leap years follow from that check.
+ */
+function isRealCalendarDate(date: string): boolean {
+  if (!DATE.test(date)) return false
+  const parsed = new Date(`${date}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date
 }
 
 function isTruncated(window: WealthfolioValuationHistory): boolean {
@@ -543,12 +605,19 @@ function accountSeries(history: HistoryForAccount, base: string): AccountSeries 
   const cents = new Map<string, number>()
   history.windows.forEach((window, w) => {
     const path = `get_valuation_history[${w}]`
+    // The scope is required, not optional: an answer for "all" accounts, for another account or
+    // with no scope at all must never be counted as this account's series. The message names the
+    // tool and field and never the values.
+    if (window.accountScope !== history.accountId) {
+      throw shape(`get_valuation_history[${w}].accountScope: get_valuation_history answered for a different account than the one asked for`)
+    }
     checkCurrency(`${path}.currency`, window.currency, base, true)
     if (isTruncated(window)) {
       throw shape(`${path} is truncated; the window must be requested in smaller parts`)
     }
     window.valuations.forEach((point, i) => {
       if (!DATE.test(point.date)) throw shape(`${path}.valuations[${i}].date is not YYYY-MM-DD`)
+      if (!isRealCalendarDate(point.date)) throw shape(`${path}.valuations[${i}].date is not a real calendar date`)
       checkCurrency(`${path}.valuations[${i}].currency`, point.currency, base, true)
       const pointCents = requiredCents(`${path}.valuations[${i}].totalValue`, point.totalValue)
       const seen = cents.get(point.date)
@@ -590,6 +659,17 @@ export function stitchHistory(input: {
   const series = input.accounts.map((history) => accountSeries(history, base))
   const present = series.filter((entry): entry is AccountSeries => entry !== null)
   const warnings: string[] = []
+  // Finding 9. Absence is valid for a no-activity account, so nothing here throws. But a
+  // non-TRANSACTIONS account has no true history, and an account with positions but an empty
+  // series must not be counted as zero without a word.
+  input.accounts.forEach((history, index) => {
+    if (history.trackingMode !== 'TRANSACTIONS') {
+      warnings.push(`accounts[${index}].trackingMode is not TRANSACTIONS, so its valuation history is not a transaction history`)
+    }
+    if (series[index] === null && history.positionCount > 0) {
+      warnings.push(`accounts[${index}] has positions but no valuation history in this window; it counts as zero`)
+    }
+  })
   const withoutHistory = series.length - present.length
   if (withoutHistory > 0) {
     warnings.push(`${withoutHistory} account(s) have no valuation history in this window; they count as zero`)
@@ -641,31 +721,94 @@ export interface MappedPerformance {
 }
 
 /**
- * The portfolio's time-weighted return over the full history.
+ * Checks the answer's window against the range asked (finding 3). Throws a `shape` error naming
+ * the field, never a value. Dates must be real calendar dates (finding 7).
+ */
+function assertPerformanceWindow(
+  range: 'max' | '1Y',
+  performance: WealthfolioPerformance,
+  firstActivityDate: string | undefined,
+): void {
+  const start = performance.periodStartDate
+  const end = performance.periodEndDate
+  if (start === null || start === undefined || end === null || end === undefined) {
+    throw shape('get_performance.periodStartDate or periodEndDate is missing, so the window cannot be checked')
+  }
+  if (!isRealCalendarDate(start)) throw shape('get_performance.periodStartDate is not a real calendar date')
+  if (!isRealCalendarDate(end)) throw shape('get_performance.periodEndDate is not a real calendar date')
+
+  if (range === 'max') {
+    if (firstActivityDate === undefined) {
+      throw new WealthfolioError(
+        'refused: range max needs the first activity date, so the full history can be confirmed',
+        '/mcp',
+        'refused',
+      )
+    }
+    if (!isRealCalendarDate(firstActivityDate)) {
+      throw new WealthfolioError('refused: the first activity date is not a real calendar date', '/mcp', 'refused')
+    }
+    if (start > firstActivityDate) {
+      throw shape('get_performance is not the full history: its window starts after the first activity date')
+    }
+    return
+  }
+  // 1Y: the window must be one calendar year. Feb 29 minus a year is Feb 28, so the expected
+  // start is computed on the calendar rather than by editing the year string.
+  const endDate = new Date(`${end}T00:00:00Z`)
+  const expected = new Date(Date.UTC(endDate.getUTCFullYear() - 1, endDate.getUTCMonth(), endDate.getUTCDate()))
+  if (expected.getUTCMonth() !== endDate.getUTCMonth()) {
+    // Feb 29 in a leap year: the day overflowed into March; the calendar-correct day is Feb 28.
+    expected.setUTCDate(0)
+  }
+  if (start !== expected.toISOString().slice(0, 10)) {
+    throw shape('get_performance is not a one-year window')
+  }
+}
+
+/**
+ * The portfolio's time-weighted return over the full history, or over one year (finding 3).
  *
- * `range` undefined or `max` maps to `ALL`. Any other range throws, and never maps to `ALL`.
+ * `range` undefined or `max` maps to `ALL` and needs `firstActivityDate`. `1Y` maps to `1Y`. Any
+ * other range throws, and never maps to `ALL`. See `assertPerformanceWindow` for the window rule.
  * `returns.twr` is the cumulative figure, a fraction; `annualizedTwr` is never read. TWR is
  * omitted, with a warning, when `dataQuality.status` is anything but `ok`, when the figure is
  * null, or when any account is excluded (D5).
  */
 export function mapPerformance(input: {
   readonly baseCurrency: string
+  /** `undefined` or `max` for the full history, `1Y` for the trailing year. Anything else throws. */
   readonly range: string | undefined
   readonly performance: WealthfolioPerformance
   /** The `get_accounts` answer the portfolio was built from. Exclusions are derived from it. */
   readonly accounts: WealthfolioAccounts
+  /**
+   * The earliest activity date across the included accounts (YYYY-MM-DD), supplied by the caller
+   * from its own activity data. Required for `max`: the answer's `periodStartDate` must be on or
+   * before it, or the window is not the full history.
+   */
+  readonly firstActivityDate?: string | undefined
 }): MappedPerformance {
   assertBaseCurrency(input.baseCurrency)
-  if (input.range !== undefined && input.range !== 'max') {
+  // Period rule (finding 3). The answer carries `periodStartDate` and `periodEndDate` but no
+  // `period` label, so the window is checked against what was asked:
+  //  - `max` or undefined: the answer must start on or before the earliest activity date. The
+  //    caller must supply that date. Without it, `max` is refused, because the mapper cannot
+  //    tell a full-history answer from a trailing one.
+  //  - `1Y`: the answer must span one year, from one year before its end date to that end date.
+  //  - any other range: refused. It is never mapped to `ALL`.
+  const range = input.range ?? 'max'
+  if (range !== 'max' && range !== '1Y') {
     // Fixed text: the range is not echoed, and nothing is ever mapped to ALL by default.
     throw new WealthfolioError(
-      'refused: only the full history (range max) has a Wealthfolio mapping',
+      'refused: only the full history (range max) and one year (1Y) have a Wealthfolio mapping',
       '/mcp',
       'refused',
     )
   }
-  const period: PerformancePeriod = 'ALL'
+  const period: PerformancePeriod = range === 'max' ? 'ALL' : '1Y'
   checkCurrency('get_performance.currency', input.performance.currency, input.baseCurrency, true)
+  assertPerformanceWindow(range, input.performance, input.firstActivityDate)
 
   const warnings: string[] = []
   const omit = (reason: string): MappedPerformance => {

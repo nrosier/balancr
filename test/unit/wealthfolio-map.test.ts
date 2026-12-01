@@ -298,6 +298,7 @@ describe('split rows (D1) on the multi-class fixture (mcp-tools-call-get_asset_t
       const answer = holdings(
         [holdingRow({ assetId: 'syn-a', symbol: 'SYN', marketValueBase: totalCents / 100, price: 1, quantity: 1 })],
         totalCents / 100,
+        { accountScope: SECURITIES_ID },
       )
       const { details } = map.mapPortfolioDetails({
         baseCurrency: 'EUR',
@@ -411,6 +412,91 @@ describe('reconciliation and the holdings cap (mcp-tools-call-get_holdings-over-
       'different account',
     )
   })
+
+  // Finding 2: a missing or null accountScope is not evidence that the answer is for this account.
+  it('refuses a holdings answer whose accountScope is absent', () => {
+    const answer = holdings([holdingRow({ assetId: 'ns1', symbol: 'NS1', marketValueBase: 10, price: 10, quantity: 1 })], 10)
+    expect(answer.accountScope).toBeUndefined()
+    expectShapeError(() => map.mapPortfolioDetails(oneAccount(answer)), 'get_holdings answered for a different account')
+  })
+
+  it('refuses a holdings answer whose accountScope is null', () => {
+    const answer = holdings([holdingRow({ assetId: 'ns2', symbol: 'NS2', marketValueBase: 10, price: 10, quantity: 1 })], 10, {
+      accountScope: null,
+    })
+    expectShapeError(() => map.mapPortfolioDetails(oneAccount(answer)), 'get_holdings answered for a different account')
+  })
+
+  // Finding 4: two distinct assets that produce the same instrument key must not merge.
+  it('refuses two distinct assets that share a symbol and have no ISIN', () => {
+    const answer = holdings(
+      [
+        holdingRow({ assetId: 'dup-a', symbol: 'SHARED', marketValueBase: 10, price: 10, quantity: 1 }),
+        holdingRow({ assetId: 'dup-b', symbol: 'SHARED', marketValueBase: 20, price: 20, quantity: 1 }),
+      ],
+      30,
+      { accountScope: SECURITIES_ID },
+    )
+    const support = {
+      assets: new Map([
+        ['dup-a', assetOf('dup-a', 'SHARED', null)],
+        ['dup-b', assetOf('dup-b', 'SHARED', null)],
+      ]),
+      assignments: new Map([
+        ['dup-a', taxonomyOf('dup-a', [['EQUITY', 10_000]])],
+        ['dup-b', taxonomyOf('dup-b', [['EQUITY', 10_000]])],
+      ]),
+    }
+    expectShapeError(
+      () => map.mapPortfolioDetails({ ...oneAccount(answer), ...support }),
+      'get_holdings: two distinct assets produce the same instrument key',
+    )
+  })
+
+  // Finding 6: the reconciliation tolerance is ceil(n / 2) cents. Odd n is where ceil and floor differ.
+  // Each row is worth 20 euros, so the rows sum to 20n. The total is 20n plus `delta` cents.
+  it.each([
+    { n: 0, delta: 0.01, ok: false, label: 'n=0 allows no difference (tolerance 0)' },
+    { n: 1, delta: 0.01, ok: true, label: 'n=1 allows 1 cent (tolerance 1)' },
+    { n: 1, delta: 0.02, ok: false, label: 'n=1 refuses 2 cents' },
+    { n: 3, delta: 0.02, ok: true, label: 'n=3 allows 2 cents: ceil(3/2), where floor would give 1' },
+    { n: 3, delta: 0.03, ok: false, label: 'n=3 refuses 3 cents' },
+  ])('row tolerance: $label', ({ n, delta, ok }) => {
+    const rows = Array.from({ length: n }, (_, i) =>
+      holdingRow({ assetId: `t${i}`, symbol: `T${i}`, marketValueBase: 20, price: 20, quantity: 1 }),
+    )
+    const total = 20 * n + delta
+    const support = supportFor([holdings(rows, total, { accountScope: SECURITIES_ID })])
+    const input = {
+      baseCurrency: 'EUR',
+      accounts: accounts([acc(SECURITIES_ID, 'Synthetic', 'SECURITIES')]),
+      cash: noCash(),
+      holdings: new Map([[SECURITIES_ID, holdings(rows, total, { accountScope: SECURITIES_ID })]]),
+      assets: support.assets,
+      assignments: support.assignments,
+    }
+    if (ok) expect(() => map.mapPortfolioDetails(input)).not.toThrow()
+    else expectShapeError(() => map.mapPortfolioDetails(input), 'do not add up')
+  })
+
+  // Finding B: an amount beyond apportionCents' exact range must be a shape error, not a RangeError.
+  it('a holding of about 1e10 base units throws kind shape, not a RangeError', () => {
+    const big = holdings(
+      [holdingRow({ assetId: 'big', symbol: 'BIG', marketValueBase: 1e10, price: 1, quantity: 1 })],
+      1e10,
+      { accountScope: SECURITIES_ID },
+    )
+    let caught: unknown
+    try {
+      map.mapPortfolioDetails(oneAccount(big))
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toBeInstanceOf(WealthfolioError)
+    expect((caught as WealthfolioError).kind).toBe('shape')
+    expect((caught as Error).message).toContain('get_holdings.holdings[0]')
+    expect((caught as Error).message).not.toContain('10000000000')
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -440,7 +526,9 @@ describe('null money is refused with the tool and field named', () => {
   })
 
   it('a null holdings totalValue names totalValue, even when every row is priced', () => {
-    const answer = holdings([holdingRow({ assetId: 'p2', symbol: 'P2', marketValueBase: 10, price: 10, quantity: 1 })], null)
+    const answer = holdings([holdingRow({ assetId: 'p2', symbol: 'P2', marketValueBase: 10, price: 10, quantity: 1 })], null, {
+      accountScope: SECURITIES_ID,
+    })
     expectShapeError(() => map.mapPortfolioDetails(oneAccount(answer)), 'get_holdings.totalValue is null')
   })
 
@@ -499,7 +587,9 @@ describe('emitted floats are exact integer cents over 100', () => {
   })
 
   it('a holding of 1234.56 comes out as exactly 123456 cents', () => {
-    const answer = holdings([holdingRow({ assetId: 'x1', symbol: 'X1', marketValueBase: 1234.56, price: 1, quantity: 1 })], 1234.56)
+    const answer = holdings([holdingRow({ assetId: 'x1', symbol: 'X1', marketValueBase: 1234.56, price: 1, quantity: 1 })], 1234.56, {
+      accountScope: SECURITIES_ID,
+    })
     const { details } = map.mapPortfolioDetails(oneAccount(answer))
     expect(toCents(details.holdings[0]!.valueInBaseCurrency!)).toBe(123_456)
   })
@@ -656,6 +746,12 @@ describe('accounts (mcp-tools-call-get_accounts)', () => {
     expect(out.accounts[0]).not.toHaveProperty('isExcluded')
   })
 
+  // Finding A: the holdings-level warnings (D3 unmapped class) must reach the accounts caller too.
+  it('an ALTERNATIVES holding warning reaches the mapAccounts output (finding A)', () => {
+    const { warnings } = map.mapAccounts(scenarioInput(allClassesScenario()))
+    expect(warnings.some((w) => w.includes('"ALTERNATIVES"'))).toBe(true)
+  })
+
   it('an archived account is left out of mapAccounts, and a warning says so', () => {
     const list = accounts([
       acc(SECURITIES_ID, 'Synthetic Brokerage', 'SECURITIES'),
@@ -715,12 +811,22 @@ describe('accounts (mcp-tools-call-get_accounts)', () => {
 
 const DAY0 = Date.parse('2025-07-19T00:00:00Z')
 const DAY_MS = 86_400_000
+const HIST_ACC = '00000000-0000-4000-8000-000000000301'
+const OTHER_ACC = '00000000-0000-4000-8000-000000000302'
+/** The earliest activity date of the synthetic history: the first day of the 501-day fixture. */
+const FIRST_ACTIVITY = '2025-07-19'
 const isoDay = (offset: number): string => new Date(DAY0 + offset * DAY_MS).toISOString().slice(0, 10)
 const offsetOf = (date: string): number => Math.round((Date.parse(`${date}T00:00:00Z`) - DAY0) / DAY_MS)
 
 /** One synthetic window of consecutive days, offsets from 2025-07-19. */
-function historyWindow(fromOffset: number, count: number, valueFor: (offset: number) => number): WealthfolioValuationHistory {
+function historyWindow(
+  fromOffset: number,
+  count: number,
+  valueFor: (offset: number) => number,
+  accountScope: string = HIST_ACC,
+): WealthfolioValuationHistory {
   return valuationHistoryResultSchema.parse({
+    accountScope,
     valuations: Array.from({ length: count }, (_, i) => ({
       date: isoDay(fromOffset + i),
       totalValue: valueFor(fromOffset + i),
@@ -737,7 +843,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const value = (offset: number) => 1000 + offset * 3
     const { chart, warnings } = map.stitchHistory({
       baseCurrency: 'EUR',
-      accounts: [{ windows: [historyWindow(101, 400, value), historyWindow(0, 400, value)], unpricedHoldings: false }],
+      accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(101, 400, value), historyWindow(0, 400, value)], unpricedHoldings: false }],
     })
     expect(chart).toHaveLength(501)
     expect(chart[0]).toEqual({ date: '2025-07-19', value: 1000 })
@@ -750,8 +856,8 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const value = (o: number) => 7 * o
     const first = historyWindow(0, 20, value)
     const second = historyWindow(10, 20, value)
-    const forward = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [first, second], unpricedHoldings: false }] })
-    const reverse = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [second, first], unpricedHoldings: false }] })
+    const forward = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [first, second], unpricedHoldings: false }] })
+    const reverse = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [second, first], unpricedHoldings: false }] })
     expect(forward.chart).toEqual(reverse.chart)
     expect(forward.chart).toHaveLength(30)
   })
@@ -760,27 +866,39 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const a = historyWindow(0, 400, (o) => 1000 + o)
     const b = historyWindow(101, 400, (o) => (o === 200 ? 1 : 1000 + o))
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [a, b], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [a, b], unpricedHoldings: false }] }),
       'conflicts',
     )
   })
 
-  it('refuses a truncated window (the 501-day fixture returns 400 points and says so)', () => {
-    const truncated = payload('mcp-tools-call-get_valuation_history', valuationHistoryResultSchema)
+  // Finding 1: the 501-day fixture is an "all" answer. Fed as one account it must throw on scope,
+  // before truncation is even read. The truncation rule is tested below with an account-scoped copy.
+  it('the 501-day fixture (accountScope "all") fed as one account throws on scope (finding 1)', () => {
+    const allScope = payload('mcp-tools-call-get_valuation_history', valuationHistoryResultSchema)
+    expect(allScope.accountScope).toBe('all')
+    expectShapeError(
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [allScope], unpricedHoldings: false }] }),
+      'get_valuation_history answered for a different account',
+    )
+  })
+
+  it('refuses a truncated window (the 501-day fixture returns 400 points and says so), once it is scoped to the account', () => {
+    const truncated = valuationHistoryResultSchema.parse({ ...rawPayload('mcp-tools-call-get_valuation_history'), accountScope: HIST_ACC })
     expect(truncated.truncated).toBe(true)
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [truncated], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [truncated], unpricedHoldings: false }] }),
       'is truncated',
     )
   })
 
   it('throws on a null point total', () => {
     const answer = valuationHistoryResultSchema.parse({
+      accountScope: HIST_ACC,
       valuations: [{ date: '2026-03-01', totalValue: null, currency: 'EUR' }],
       currency: 'EUR',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [answer], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [answer], unpricedHoldings: false }] }),
       'totalValue is null',
     )
   })
@@ -789,24 +907,34 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { chart } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { windows: [historyWindow(0, 10, () => 100)], unpricedHoldings: false },
-        { windows: [historyWindow(0, 10, () => 50)], unpricedHoldings: false },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 10, () => 100)], unpricedHoldings: false },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 10, () => 50)], unpricedHoldings: false },
       ],
     })
     expect(chart).toHaveLength(10)
     expect(chart.every((point) => point.value === 150)).toBe(true)
   })
 
-  it('an account that starts later contributes zero before its first date (straddling-first-activity)', () => {
-    const straddling = payload('mcp-tools-call-get_valuation_history-straddling-first-activity', valuationHistoryResultSchema)
+  // Finding 1: the straddling fixture is an "all" answer. Fed as one account it must throw on scope.
+  it('the straddling-first-activity fixture (accountScope "all") throws on scope when fed as one account (finding 1)', () => {
+    const allScope = payload('mcp-tools-call-get_valuation_history-straddling-first-activity', valuationHistoryResultSchema)
+    expect(allScope.accountScope).toBe('all')
+    expectShapeError(
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [allScope], unpricedHoldings: false }] }),
+      'get_valuation_history answered for a different account',
+    )
+  })
+
+  it('an account that starts later contributes zero before its first date (straddling-first-activity, re-scoped to the account)', () => {
+    const straddling = valuationHistoryResultSchema.parse({ ...rawPayload('mcp-tools-call-get_valuation_history-straddling-first-activity'), accountScope: HIST_ACC })
     expect(straddling.valuations[0]?.date).toBe('2026-03-01')
     // An account that runs across the same days, value 100 euros every day, ending on the same date.
     const earlier = historyWindow(offsetOf('2026-02-27'), 8, () => 100)
     const { chart } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { windows: [earlier], unpricedHoldings: false },
-        { windows: [straddling], unpricedHoldings: false },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [earlier], unpricedHoldings: false },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [straddling], unpricedHoldings: false },
       ],
     })
     const byDate = Object.fromEntries(chart.map((p) => [p.date, p.value]))
@@ -816,9 +944,19 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     expect(byDate['2026-03-01']).toBe(1100)
   })
 
-  it('an account with no points (before-first-activity) contributes nothing and warns', () => {
-    const empty = payload('mcp-tools-call-get_valuation_history-before-first-activity', valuationHistoryResultSchema)
-    const { chart, warnings } = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [empty], unpricedHoldings: false }] })
+  // Finding 1: the before-first-activity fixture is an "all" answer, so it throws on scope as one account.
+  it('the before-first-activity fixture (accountScope "all") throws on scope when fed as one account (finding 1)', () => {
+    const allScope = payload('mcp-tools-call-get_valuation_history-before-first-activity', valuationHistoryResultSchema)
+    expect(allScope.accountScope).toBe('all')
+    expectShapeError(
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [allScope], unpricedHoldings: false }] }),
+      'get_valuation_history answered for a different account',
+    )
+  })
+
+  it('an account with no points (before-first-activity, re-scoped to the account) contributes nothing and warns', () => {
+    const empty = valuationHistoryResultSchema.parse({ ...rawPayload('mcp-tools-call-get_valuation_history-before-first-activity'), accountScope: HIST_ACC })
+    const { chart, warnings } = map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [empty], unpricedHoldings: false }] })
     expect(chart).toEqual([])
     expect(warnings.some((w) => w.includes('no valuation history'))).toBe(true)
   })
@@ -829,8 +967,8 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
         map.stitchHistory({
           baseCurrency: 'EUR',
           accounts: [
-            { windows: [historyWindow(0, 10, () => 100)], unpricedHoldings: false },
-            { windows: [historyWindow(0, 5, () => 50)], unpricedHoldings: false },
+            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 10, () => 100)], unpricedHoldings: false },
+            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 5, () => 50)], unpricedHoldings: false },
           ],
         }),
       'ends before the others',
@@ -839,6 +977,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
 
   it('throws on a gap inside one account series', () => {
     const gappy = valuationHistoryResultSchema.parse({
+      accountScope: HIST_ACC,
       valuations: [
         { date: '2026-03-01', totalValue: 1, currency: 'EUR' },
         { date: '2026-03-03', totalValue: 1, currency: 'EUR' },
@@ -846,7 +985,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       currency: 'EUR',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [gappy], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [gappy], unpricedHoldings: false }] }),
       'gap',
     )
   })
@@ -858,7 +997,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     expect(() =>
       map.stitchHistory({
         baseCurrency: 'EUR',
-        accounts: [{ windows: [history], unpricedHoldings: map.hasUnpricedHoldings(unpriced) }],
+        accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [history], unpricedHoldings: map.hasUnpricedHoldings(unpriced) }],
       }),
     ).toThrow(/unpriced/)
   })
@@ -867,25 +1006,127 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const priced = payload('mcp-tools-call-get_holdings-all-classes', holdingsResultSchema)
     expect(map.hasUnpricedHoldings(priced)).toBe(false)
     expect(() =>
-      map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [historyWindow(0, 3, () => 1)], unpricedHoldings: false }] }),
+      map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [historyWindow(0, 3, () => 1)], unpricedHoldings: false }] }),
     ).not.toThrow()
+  })
+
+  // Finding 1: a history answer must be for the account the caller asked for.
+  it('a history answer scoped to "all" is refused as one account (finding 1)', () => {
+    const allScope = valuationHistoryResultSchema.parse({
+      accountScope: 'all',
+      valuations: [{ date: '2026-03-01', totalValue: 1, currency: 'EUR' }],
+      currency: 'EUR',
+    })
+    expectShapeError(
+      () =>
+        map.stitchHistory({
+          baseCurrency: 'EUR',
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [allScope], unpricedHoldings: false }],
+        }),
+      'get_valuation_history answered for a different account',
+    )
+  })
+
+  it('a history answer scoped to a different account id is refused (finding 1)', () => {
+    const otherScope = historyWindow(0, 3, () => 1, OTHER_ACC)
+    expectShapeError(
+      () =>
+        map.stitchHistory({
+          baseCurrency: 'EUR',
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [otherScope], unpricedHoldings: false }],
+        }),
+      'get_valuation_history answered for a different account',
+    )
+  })
+
+  it('a history answer with no accountScope is refused (finding 1)', () => {
+    const absent = valuationHistoryResultSchema.parse({
+      valuations: [{ date: '2026-03-01', totalValue: 1, currency: 'EUR' }],
+      currency: 'EUR',
+    })
+    expectShapeError(
+      () =>
+        map.stitchHistory({
+          baseCurrency: 'EUR',
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [absent], unpricedHoldings: false }],
+        }),
+      'get_valuation_history answered for a different account',
+    )
+  })
+
+  // Finding 8's counterpart on history: an impossible calendar date (2026-02-30 rolls over in Date.parse).
+  it('a date that is not a real calendar day is refused: 2026-02-30 (finding 7)', () => {
+    const impossible = valuationHistoryResultSchema.parse({
+      accountScope: HIST_ACC,
+      valuations: [{ date: '2026-02-30', totalValue: 1, currency: 'EUR' }],
+      currency: 'EUR',
+    })
+    expectShapeError(
+      () =>
+        map.stitchHistory({
+          baseCurrency: 'EUR',
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [impossible], unpricedHoldings: false }],
+        }),
+      'is not a real calendar date',
+    )
+  })
+
+  // Finding 9: a holdings-mode account, or one with positions but no history, must warn rather than count silently as zero.
+  it('a HOLDINGS-mode account warns that its history is not a transaction history (finding 9)', () => {
+    const { warnings } = map.stitchHistory({
+      baseCurrency: 'EUR',
+      accounts: [
+        { accountId: HIST_ACC, trackingMode: 'HOLDINGS', positionCount: 1, windows: [historyWindow(0, 3, () => 1)], unpricedHoldings: false },
+      ],
+    })
+    expect(warnings.some((w) => w.includes('is not TRANSACTIONS'))).toBe(true)
+  })
+
+  it('an account with positions but an empty series warns and is not counted silently (finding 9)', () => {
+    const { chart, warnings } = map.stitchHistory({
+      baseCurrency: 'EUR',
+      accounts: [
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 2, windows: [historyWindow(0, 3, () => 1)], unpricedHoldings: false },
+        {
+          accountId: OTHER_ACC,
+          trackingMode: 'TRANSACTIONS',
+          positionCount: 2,
+          windows: [valuationHistoryResultSchema.parse({ accountScope: OTHER_ACC, valuations: [], currency: 'EUR' })],
+          unpricedHoldings: false,
+        },
+      ],
+    })
+    expect(chart).toHaveLength(3)
+    expect(warnings.some((w) => w.includes('has positions but no valuation history'))).toBe(true)
+  })
+
+  it('an account with no positions and no history is absence, not a warning about positions (finding 9)', () => {
+    const { warnings } = map.stitchHistory({
+      baseCurrency: 'EUR',
+      accounts: [
+        { accountId: OTHER_ACC, trackingMode: 'TRANSACTIONS', positionCount: 0, windows: [], unpricedHoldings: false },
+      ],
+    })
+    expect(warnings.some((w) => w.includes('has positions but no valuation history'))).toBe(false)
   })
 
   it('a currency other than the base throws, on a window or on one point', () => {
     const wrongWindow = valuationHistoryResultSchema.parse({
+      accountScope: HIST_ACC,
       valuations: [{ date: '2026-03-01', totalValue: 1, currency: 'EUR' }],
       currency: 'USD',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [wrongWindow], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [wrongWindow], unpricedHoldings: false }] }),
       'get_valuation_history[0].currency does not match',
     )
     const wrongPoint = valuationHistoryResultSchema.parse({
+      accountScope: HIST_ACC,
       valuations: [{ date: '2026-03-01', totalValue: 1, currency: 'USD' }],
       currency: 'EUR',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [wrongPoint], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [wrongPoint], unpricedHoldings: false }] }),
       'valuations[0].currency does not match',
     )
   })
@@ -899,62 +1140,101 @@ describe('mapPerformance (mcp-tools-call-get_performance)', () => {
   // The fixture is a `period: 1Y` capture. It proves the conversion and the field, not the period.
   const fixture = () => payload('mcp-tools-call-get_performance', performanceResultSchema)
   const allAccounts = () => accounts([acc(SECURITIES_ID, 'Synthetic', 'SECURITIES'), acc(CASH_ID, 'Cash', 'CASH')])
+  // Finding 3: the 1Y fixture cannot be a full-history answer. For the TWR-arithmetic tests a
+  // full-history answer is built from the same figures, with a window starting before any activity.
+  const fullHistory = () => ({ ...rawPayload('mcp-tools-call-get_performance'), periodStartDate: '2020-01-01' })
+  const fullHistoryAnswer = () => performanceResultSchema.parse(fullHistory())
 
   it('TWR is the cumulative returns.twr fraction, never annualizedTwr', () => {
-    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fixture(), accounts: allAccounts() })
+    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fullHistoryAnswer(), accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY })
     expect(out.performance?.netPerformancePercentage).toBe(0.15043676)
     expect(out.performance?.netPerformancePercentage).not.toBe(0.15054719)
   })
 
   it('the fraction becomes 1504 basis points exactly once, through reportedTwrBp', () => {
-    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fixture(), accounts: allAccounts() })
+    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fullHistoryAnswer(), accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY })
     expect(out.performance).toBeDefined()
     expect(reportedTwrBp({ chart: [], performance: out.performance! })).toBe(1504)
   })
 
-  it('range undefined and max both map to ALL', () => {
-    expect(map.mapPerformance({ baseCurrency: 'EUR', range: undefined, performance: fixture(), accounts: allAccounts() }).period).toBe('ALL')
-    expect(map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fixture(), accounts: allAccounts() }).period).toBe('ALL')
+  it('range undefined and max both map to ALL, given a full-history answer and the first activity date', () => {
+    const full = fullHistoryAnswer()
+    expect(map.mapPerformance({ baseCurrency: 'EUR', range: undefined, performance: full, accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY }).period).toBe('ALL')
+    expect(map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: full, accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY }).period).toBe('ALL')
   })
 
-  it.each(['1Y', 'ALL', '1M', 'YTD'])('range %s throws and is never mapped to ALL', (range) => {
+  it('range max is refused without a first activity date, so the full history cannot be confirmed', () => {
+    expect(() =>
+      map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fullHistoryAnswer(), accounts: allAccounts() }),
+    ).toThrow(/needs the first activity date/)
+  })
+
+
+  // Finding 3. The fixture answer is a 1Y window (periodStartDate 2025-12-01, periodEndDate 2026-12-01).
+  // Mapping it as max/ALL would report a one-year TWR as the full history, so it must throw.
+  it('a 1Y answer requested as max throws, because the answer does not cover the full history', () => {
+    expectShapeError(
+      () => map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fixture(), accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY }),
+      'get_performance is not the full history',
+    )
+  })
+
+  it('a 1Y answer requested as 1Y is accepted and mapped as 1Y', () => {
+    const out = map.mapPerformance({ baseCurrency: 'EUR', range: '1Y', performance: fixture(), accounts: allAccounts() })
+    expect(out.period).toBe('1Y')
+    expect(out.performance?.netPerformancePercentage).toBe(0.15043676)
+  })
+
+  // Changed (finding 3): '1Y' used to throw here. It is now a supported range, and it maps to 1Y.
+  it.each(['ALL', '1M', 'YTD'])('range %s throws and is never mapped to ALL', (range) => {
     expect(() =>
       map.mapPerformance({ baseCurrency: 'EUR', range, performance: fixture(), accounts: allAccounts() }),
     ).toThrow(/only the full history/)
   })
 
+  // Finding 8: a negative cumulative return keeps its sign through the fraction and into basis points.
+  it('a negative returns.twr fraction maps to a negative basis-point figure (-0.052 gives -520 bp)', () => {
+    const negative = performanceResultSchema.parse({
+      ...fullHistory(),
+      returns: { twr: -0.052, annualizedTwr: -0.05 },
+    })
+    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: negative, accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY })
+    expect(out.performance?.netPerformancePercentage).toBe(-0.052)
+    expect(reportedTwrBp({ chart: [], performance: out.performance! })).toBe(-520)
+  })
+
   it('a dataQuality status other than ok omits TWR and warns', () => {
-    const degraded = performanceResultSchema.parse({ ...rawPayload('mcp-tools-call-get_performance'), dataQuality: { status: 'partial' } })
-    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: degraded, accounts: allAccounts() })
+    const degraded = performanceResultSchema.parse({ ...fullHistory(), dataQuality: { status: 'partial' } })
+    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: degraded, accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY })
     expect(out.performance).toBeUndefined()
     expect(out.warnings.some((w) => w.includes('data quality'))).toBe(true)
   })
 
   it('a null twr omits the performance block', () => {
     const nullTwr = performanceResultSchema.parse({
-      ...rawPayload('mcp-tools-call-get_performance'),
+      ...fullHistory(),
       returns: { twr: null, annualizedTwr: 0.1 },
     })
-    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: nullTwr, accounts: allAccounts() })
+    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: nullTwr, accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY })
     expect(out.performance).toBeUndefined()
   })
 
   it('an excluded account omits TWR and warns (D5)', () => {
     const withExcluded = accounts([acc(SECURITIES_ID, 'Synthetic', 'SECURITIES'), acc(CASH_ID, 'Cash', 'CASH', { isArchived: true })])
-    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fixture(), accounts: withExcluded })
+    const out = map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fullHistoryAnswer(), accounts: withExcluded, firstActivityDate: FIRST_ACTIVITY })
     expect(out.performance).toBeUndefined()
     expect(out.warnings.some((w) => w.includes('excluded'))).toBe(true)
   })
 
   it('an inactive account also counts as excluded (D5)', () => {
     const withInactive = accounts([acc(SECURITIES_ID, 'Synthetic', 'SECURITIES'), acc(CASH_ID, 'Cash', 'CASH', { isActive: false })])
-    expect(map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fixture(), accounts: withInactive }).performance).toBeUndefined()
+    expect(map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: fullHistoryAnswer(), accounts: withInactive, firstActivityDate: FIRST_ACTIVITY }).performance).toBeUndefined()
   })
 
   it('a currency other than the base throws', () => {
-    const usd = performanceResultSchema.parse({ ...rawPayload('mcp-tools-call-get_performance'), currency: 'USD' })
+    const usd = performanceResultSchema.parse({ ...fullHistory(), currency: 'USD' })
     expectShapeError(
-      () => map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: usd, accounts: allAccounts() }),
+      () => map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: usd, accounts: allAccounts(), firstActivityDate: FIRST_ACTIVITY }),
       'get_performance.currency does not match',
     )
   })
@@ -980,11 +1260,12 @@ describe('base-currency assertions across the five tools', () => {
 
   it('get_valuation_history: a window currency other than the base throws', () => {
     const usdWindow = valuationHistoryResultSchema.parse({
+      accountScope: HIST_ACC,
       valuations: [{ date: '2026-03-01', totalValue: 1, currency: 'USD' }],
       currency: 'USD',
     })
     expectShapeError(
-      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ windows: [usdWindow], unpricedHoldings: false }] }),
+      () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', positionCount: 1, windows: [usdWindow], unpricedHoldings: false }] }),
       'does not match',
     )
   })
@@ -992,7 +1273,7 @@ describe('base-currency assertions across the five tools', () => {
   it('get_performance: a currency other than the base throws', () => {
     const usd = performanceResultSchema.parse({ ...rawPayload('mcp-tools-call-get_performance'), currency: 'USD' })
     expect(() =>
-      map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: usd, accounts: accounts([]) }),
+      map.mapPerformance({ baseCurrency: 'EUR', range: 'max', performance: usd, accounts: accounts([]), firstActivityDate: FIRST_ACTIVITY }),
     ).toThrow(/does not match/)
   })
 
