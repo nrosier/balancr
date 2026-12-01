@@ -19,6 +19,14 @@ import { aiFindings, users } from '../../src/db/schema.ts'
 import { getSoleTenantId } from '../../src/db/tenant.ts'
 import { initI18n } from '../../src/i18n/index.ts'
 import { createSecondTenant } from '../helpers/second-tenant.ts'
+import { startFakeWealthfolio } from '../../scripts/fake-backend/wealthfolio-server.ts'
+import {
+  fetchAccountsRaw,
+  resetWealthfolioSession,
+  wealthfolioProtocolMode,
+} from '../../src/adapters/wealthfolio/client.ts'
+import { importEnvIntegrationsOnce } from '../../src/db/tenant-integrations.ts'
+import { pointTenantAt } from '../helpers/wealthfolio.ts'
 import {
   dismissMirror,
   groupAccounts,
@@ -668,5 +676,91 @@ describe('month notes', () => {
 
     expect(loadMonthNote(db, tenantA, MONTH)).toBe('The dishwasher broke this month.')
     expect(loadMonthNote(db, tenantB, MONTH)).toBe('')
+  })
+})
+
+describe('Wealthfolio sessions and tokens (#657)', () => {
+  beforeEach(() => {
+    // Tenant A only gets an integrations row at boot; tenant B's came from
+    // `createSecondTenant`. Both need one before either can be pointed at a fake.
+    importEnvIntegrationsOnce(db)
+  })
+
+  it('two tenants with different hosts and PATs never share a session or a token', async () => {
+    const patA = 'wfp_TESTONLY_tenant_a'
+    const patB = 'wfp_TESTONLY_tenant_b'
+    // Both servers insist on a session, so each tenant holds one of its own.
+    const a = await startFakeWealthfolio({ pat: patA, modes: ['session-required'] })
+    const b = await startFakeWealthfolio({ pat: patB, modes: ['session-required'] })
+    try {
+      pointTenantAt(db, tenantA, a.url, patA)
+      pointTenantAt(db, tenantB, b.url, patB)
+      resetWealthfolioSession()
+
+      await fetchAccountsRaw(db, tenantA)
+      await fetchAccountsRaw(db, tenantB)
+      await fetchAccountsRaw(db, tenantA)
+      await fetchAccountsRaw(db, tenantB)
+
+      const auth = (f: typeof a): Set<string | undefined> =>
+        new Set(f.requests.map((r) => r.headers['authorization']))
+      expect(auth(a)).toEqual(new Set([`Bearer ${patA}`]))
+      expect(auth(b)).toEqual(new Set([`Bearer ${patB}`]))
+
+      const sessionIds = (f: typeof a): Set<string | undefined> =>
+        new Set(
+          f.requests
+            .filter((r) => r.rpcMethod === 'tools/call' && r.headers['mcp-session-id'] !== undefined)
+            .map((r) => r.headers['mcp-session-id']),
+        )
+      const idsA = sessionIds(a)
+      const idsB = sessionIds(b)
+      expect(idsA.size).toBe(1)
+      expect(idsB.size).toBe(1)
+      expect([...idsA][0]).not.toBe([...idsB][0])
+      // Each server issued exactly one session, to its own tenant, and saw no other.
+      expect(a.requests.filter((r) => r.rpcMethod === 'initialize')).toHaveLength(1)
+      expect(b.requests.filter((r) => r.rpcMethod === 'initialize')).toHaveLength(1)
+    } finally {
+      await a.close()
+      await b.close()
+    }
+  })
+
+  it('resetting one tenant leaves the other tenant on its session', async () => {
+    const a = await startFakeWealthfolio({ modes: ['session-required'] })
+    const b = await startFakeWealthfolio({ modes: ['session-required'] })
+    try {
+      pointTenantAt(db, tenantA, a.url, 'wfp_TESTONLY_a')
+      pointTenantAt(db, tenantB, b.url, 'wfp_TESTONLY_b')
+      resetWealthfolioSession()
+      await fetchAccountsRaw(db, tenantA)
+      await fetchAccountsRaw(db, tenantB)
+
+      resetWealthfolioSession(tenantA)
+      expect(wealthfolioProtocolMode(tenantA)).toBeNull()
+      expect(wealthfolioProtocolMode(tenantB)).toBe('session')
+
+      await fetchAccountsRaw(db, tenantB)
+      expect(b.requests.filter((r) => r.rpcMethod === 'initialize')).toHaveLength(1)
+    } finally {
+      await a.close()
+      await b.close()
+    }
+  })
+
+  it("a tenant with nothing configured cannot borrow another tenant's connection", async () => {
+    const a = await startFakeWealthfolio()
+    try {
+      pointTenantAt(db, tenantA, a.url, 'wfp_TESTONLY_a')
+      resetWealthfolioSession()
+      await fetchAccountsRaw(db, tenantA)
+      const before = a.requests.length
+      // tenantB is the placeholder row from createSecondTenant: no URL, no PAT.
+      await expect(fetchAccountsRaw(db, tenantB)).rejects.toMatchObject({ kind: 'config' })
+      expect(a.requests.length).toBe(before)
+    } finally {
+      await a.close()
+    }
   })
 })

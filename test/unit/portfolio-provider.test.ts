@@ -177,6 +177,82 @@ describe('adapters/ghostfolio import boundary', () => {
   })
 })
 
+const WEALTHFOLIO_DIR = 'src/adapters/wealthfolio'
+const insideWealthfolio = (path: string): boolean =>
+  path === WEALTHFOLIO_DIR || path.startsWith(`${WEALTHFOLIO_DIR}/`)
+
+/**
+ * The specifiers in `text` (as if it were `file`) that reach into the Wealthfolio adapter
+ * from somewhere that may not: only the adapter itself, the fake backend and tests. PR-4
+ * adds the neutral provider's one branch to this list, exactly as Ghostfolio's has.
+ */
+const wealthfolioReaches = (file: string, text: string): string[] =>
+  specifiers(text).flatMap((spec) => {
+    const target = resolveSpecifier(file, spec)
+    if (target === null) return /adapters\/wealthfolio(?:\/|$)/.test(spec) ? [spec] : []
+    if (!insideWealthfolio(target)) return []
+    if (insideWealthfolio(file)) return []
+    if (file.startsWith('scripts/fake-backend/')) return []
+    if (file.startsWith('test/')) return []
+    return [target]
+  })
+
+/** What the Wealthfolio adapter itself imports that is outside its own directory. */
+const wealthfolioImportsOut = (file: string, text: string): string[] =>
+  specifiers(text).flatMap((spec) => {
+    const target = resolveSpecifier(file, spec)
+    if (target === null || insideWealthfolio(target)) return []
+    return /adapters\/ghostfolio(?:\/|$)/.test(target) ? [target] : []
+  })
+
+describe('adapters/wealthfolio import boundary', () => {
+  it('is imported only by the adapter itself, the fake backend and tests', () => {
+    const offenders = [...walk('src'), ...walk('scripts'), ...walk('web/src')].flatMap((file) =>
+      wealthfolioReaches(file, readFileSync(file, 'utf8')).map((target) => `${file} -> ${target}`),
+    )
+    expect(offenders).toEqual([])
+  })
+
+  it('does not import the Ghostfolio adapter, and Ghostfolio does not import it', () => {
+    const own = walk(WEALTHFOLIO_DIR).flatMap((file) =>
+      wealthfolioImportsOut(file, readFileSync(file, 'utf8')).map((target) => `${file} -> ${target}`),
+    )
+    expect(own).toEqual([])
+    const reverse = walk(ADAPTER_DIR).flatMap((file) =>
+      specifiers(readFileSync(file, 'utf8'))
+        .filter((spec) => /wealthfolio/.test(spec))
+        .map((spec) => `${file} -> ${spec}`),
+    )
+    expect(reverse).toEqual([])
+  })
+
+  it('the scanner flags what it is meant to flag (self-check)', () => {
+    const from = 'src/adapters/actual/x.ts'
+    const flagged = (file: string, text: string): boolean => wealthfolioReaches(file, text).length > 0
+
+    expect(flagged(from, "import x from '../wealthfolio/client.ts'")).toBe(true)
+    expect(flagged(from, "import type { X } from '../wealthfolio/types.ts'")).toBe(true)
+    expect(flagged(from, "import {\n  a,\n} from '../wealthfolio/client.ts'")).toBe(true)
+    expect(flagged(from, "export * from '../wealthfolio/client.ts'")).toBe(true)
+    expect(flagged(from, "const m = await import('../wealthfolio/client.ts')")).toBe(true)
+    expect(flagged(from, "import '../wealthfolio/probe.ts'")).toBe(true)
+    expect(flagged(from, "import x from '../wealthfolio'")).toBe(true)
+    expect(flagged('src/domain/x.ts', "import x from '../adapters/wealthfolio'")).toBe(true)
+    expect(flagged('src/adapters/portfolio/provider.ts', "import x from '../wealthfolio/client.ts'")).toBe(true)
+    expect(flagged('src/server/routes/settings.ts', "import x from '../../adapters/wealthfolio/client.ts'")).toBe(true)
+    expect(flagged('web/src/x.ts', "import x from '../../src/adapters/wealthfolio/types.ts'")).toBe(true)
+
+    expect(flagged(from, "import x from '../portfolio/types.ts'")).toBe(false)
+    expect(flagged('src/adapters/wealthfolio/probe.ts', "import * as c from './client.ts'")).toBe(false)
+    expect(flagged('src/adapters/wealthfolio/probe.ts', "import { P } from '../portfolio/types.ts'")).toBe(false)
+    expect(flagged('test/unit/x.test.ts', "import x from '../../src/adapters/wealthfolio/client.ts'")).toBe(false)
+    expect(flagged('scripts/fake-backend/x.ts', "import x from '../../src/adapters/wealthfolio/types.ts'")).toBe(false)
+    expect(
+      wealthfolioImportsOut('src/adapters/wealthfolio/x.ts', "import { c } from '../ghostfolio/client.ts'"),
+    ).toEqual(['src/adapters/ghostfolio/client.ts'])
+  })
+})
+
 describe('portfolioProvider', () => {
   it('returns the Ghostfolio provider unconditionally', () => {
     const { db } = createTestDb()
