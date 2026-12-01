@@ -33,6 +33,7 @@
     "allow-scripts:check": "tsx scripts/check-allow-scripts.ts",
     "probe": "tsx --env-file-if-exists=.env scripts/probe.ts",
     "fake:ghostfolio": "tsx scripts/fake-backend/ghostfolio-server.ts",
+    "fake:wealthfolio": "tsx scripts/fake-backend/wealthfolio-server.ts",
     "fake:seed": "tsx --env-file-if-exists=.env scripts/fake-backend/seed-benchmark-custody.ts",
     "backup:verify": "tsx --env-file-if-exists=.env scripts/backup-verify.ts",
     "backup:restore": "tsx --env-file-if-exists=.env scripts/backup-restore.ts"

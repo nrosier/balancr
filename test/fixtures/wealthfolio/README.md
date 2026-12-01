@@ -108,6 +108,22 @@ unpriced holding as zero: `totalValue` drops by the purchase cost while `netCont
 here as well (cash rows count). A USD buy with no USD deposit gives a negative USD cash
 balance, which is converted into the base total.
 
+## Protocol fallback trigger (PR-3)
+
+No capture shows a server refusing a sessionless 2026-07-28 call: the 3.13.1 instance
+accepts both dialects. The client (`src/adapters/wealthfolio/client.ts`) therefore uses a
+deliberately conservative trigger that no fixture proves. It falls back to the 2025-03-26
+`initialize` handshake only when the sessionless reply is HTTP 400, 404 or 406, or a
+JSON-RPC error whose message mentions `protocol`, `session` or `initialize`. A 401, 403,
+5xx, tool error, redirect or timeout never triggers it. The fake server
+(`npm run fake:wealthfolio`, mode `session-required`) exercises that path by answering 400
+or 404 to a call without a valid session id; those replies are written for the fake and are
+not captures.
+
+The `get_holdings` flag `truncated` is also set when only cash rows were left out (a
+four-row account reports `truncated: true` with three rows returned), so the client treats
+a list as capped only at 100 or more returned rows.
+
 ## Synthetic data
 
 - Accounts: `Synthetic Brokerage` (SECURITIES, EUR), `Synthetic Cash Account` (CASH, EUR),

@@ -11,6 +11,7 @@
  * the guard keeps module-level `installed` state. The same arrangement `jobs-ai.test.ts`
  * uses for the AI switch.
  */
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applyMigrations } from '../../src/db/apply-migrations.ts'
 import { createTestDb, type Db } from '../../src/db/index.ts'
@@ -540,5 +541,58 @@ describe('the other two modes', () => {
     const wrapped = globalThis.fetch
     installEgressGuard()
     expect(globalThis.fetch).toBe(wrapped)
+  })
+})
+
+describe('Wealthfolio egress (#657)', () => {
+  const HOST = 'wealthfolio.tenant.example'
+
+  it('has no global allowlist entry, however the tenant is configured', async () => {
+    const { allowedHosts } = await freshEgress()
+    const db = freshDb()
+    insertIntegrations(db, {
+      actualServerUrl: 'https://actual.example',
+      ghostfolioUrl: 'https://ghostfolio.example',
+    })
+    db.update(tenantIntegrations)
+      .set({
+        portfolioProvider: 'wealthfolio',
+        wealthfolioUrl: `https://${HOST}`,
+        wealthfolioPatEnc: 'unused-in-this-test',
+      })
+      .run()
+    expect(allowedHosts(db).has(HOST)).toBe(false)
+    expect(allowedHosts().has(HOST)).toBe(false)
+  })
+
+  it('src/egress.ts names no Wealthfolio at all', () => {
+    expect(readFileSync('src/egress.ts', 'utf8').toLowerCase()).not.toContain('wealthfolio')
+  })
+
+  it('is denied outside withScopedHost and granted inside it, for that call only', async () => {
+    const inner = vi.fn(async () => new Response('ok'))
+    globalThis.fetch = inner as unknown as typeof fetch
+    const { installEgressGuard, withScopedHost, EgressDeniedError } = await freshEgress()
+    installEgressGuard()
+
+    await expect(fetch(`https://${HOST}/mcp`, { method: 'POST' })).rejects.toThrow(EgressDeniedError)
+    await expect(fetch(`https://${HOST}/api/v1/healthz`)).rejects.toThrow(EgressDeniedError)
+    expect(inner).not.toHaveBeenCalled()
+
+    const body = await withScopedHost(`https://${HOST}`, () =>
+      fetch(`https://${HOST}/mcp`, { method: 'POST' }).then((r) => r.text()),
+    )
+    expect(body).toBe('ok')
+
+    await expect(fetch(`https://${HOST}/mcp`, { method: 'POST' })).rejects.toThrow(EgressDeniedError)
+  })
+
+  it('the adapter source opens both of its requests inside withScopedHost', () => {
+    const code = readFileSync('src/adapters/wealthfolio/client.ts', 'utf8')
+    // The POST is only reached through invoke(), which wraps attempt(); the GET wraps itself.
+    expect(code).toMatch(/await withScopedHost\(conn\.base, async \(\) => \{\s*try \{\s*return await attempt\(/)
+    expect(code).toMatch(
+      /await withScopedHost\(conn\.base, async \(\) => \{\s*let response: Response\s*try \{\s*response = await fetch\(`\$\{conn\.base\}\$\{HEALTH_PATH\}`/,
+    )
   })
 })
