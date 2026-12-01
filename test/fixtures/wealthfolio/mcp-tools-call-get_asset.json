@@ -1,0 +1,87 @@
+{
+  "note": "One assetId taken from get_holdings. isin is filled.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 20,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset",
+        "arguments": {
+          "assetId": "00000000-0000-4000-8000-000000000005"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/13\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 20,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"matchedBy\":\"asset_id\",\"asset\":{\"assetId\":\"00000000-0000-4000-8000-000000000005\",\"kind\":\"INVESTMENT\",\"name\":\"Synthetic Corp Gamma\",\"displayCode\":\"ZZ00000000036\",\"symbol\":\"ZZ00000000036\",\"exchangeMic\":null,\"isin\":\"ZZ00000000036\",\"instrumentType\":\"EQUITY\",\"isActive\":true,\"quoteMode\":\"MANUAL\",\"quoteCurrency\":\"EUR\",\"preferredProvider\":null},\"latestQuote\":{\"date\":\"2026-12-01\",\"close\":50.6,\"currency\":\"EUR\",\"source\":\"MANUAL\",\"isStale\":false,\"effectiveMarketDate\":\"2026-12-01\"},\"quoteSources\":[{\"source\":\"MANUAL\",\"currency\":\"EUR\",\"count\":362,\"firstDate\":\"2025-07-20\",\"lastDate\":\"2026-12-01\"}],\"holdings\":[{\"accountId\":\"00000000-0000-4000-8000-000000000003\",\"accountName\":\"Synthetic Brokerage\",\"quantity\":119.0}]}"
+          }
+        ],
+        "structuredContent": {
+          "matchedBy": "asset_id",
+          "asset": {
+            "assetId": "00000000-0000-4000-8000-000000000005",
+            "kind": "INVESTMENT",
+            "name": "Synthetic Corp Gamma",
+            "displayCode": "ZZ00000000036",
+            "symbol": "ZZ00000000036",
+            "exchangeMic": null,
+            "isin": "ZZ00000000036",
+            "instrumentType": "EQUITY",
+            "isActive": true,
+            "quoteMode": "MANUAL",
+            "quoteCurrency": "EUR",
+            "preferredProvider": null
+          },
+          "latestQuote": {
+            "date": "2026-12-01",
+            "close": 50.6,
+            "currency": "EUR",
+            "source": "MANUAL",
+            "isStale": false,
+            "effectiveMarketDate": "2026-12-01"
+          },
+          "quoteSources": [
+            {
+              "source": "MANUAL",
+              "currency": "EUR",
+              "count": 362,
+              "firstDate": "2025-07-20",
+              "lastDate": "2026-12-01"
+            }
+          ],
+          "holdings": [
+            {
+              "accountId": "00000000-0000-4000-8000-000000000003",
+              "accountName": "Synthetic Brokerage",
+              "quantity": 119.0
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "note": "Write tool with a read-only token: HTTP 200, result.isError true, text names the missing scope. The tool is also absent from tools/list.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 30,
+      "method": "tools/call",
+      "params": {
+        "name": "commit_account_change",
+        "arguments": {
+          "changeId": "does-not-matter"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/14\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 30,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Scope denied: tool 'commit_account_change' requires accounts:write"
+          }
+        ],
+        "isError": true
+      }
+    }
+  }
+}

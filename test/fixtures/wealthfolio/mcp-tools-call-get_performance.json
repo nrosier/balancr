@@ -1,0 +1,95 @@
+{
+  "note": "period 1Y. returns.twr is a fraction (0.15 = 15 percent).",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 16,
+      "method": "tools/call",
+      "params": {
+        "name": "get_performance",
+        "arguments": {
+          "period": "1Y"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/12\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 16,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"id\":\"all\",\"periodStartDate\":\"2025-12-01\",\"periodEndDate\":\"2026-12-01\",\"currency\":\"EUR\",\"mode\":\"timeWeighted\",\"basisStatus\":\"notApplicable\",\"summary\":{\"amount\":3418.17,\"percent\":0.15043676,\"method\":\"timeWeighted\",\"basis\":\"marketValue\",\"quality\":\"ok\",\"amountStatus\":\"complete\",\"percentStatus\":\"complete\",\"basisStatus\":\"notApplicable\"},\"returns\":{\"twr\":0.15043676,\"annualizedTwr\":0.15054719,\"irr\":0.15337452,\"annualizedIrr\":0.15348725,\"valueReturn\":0.32828824,\"annualizedValueReturn\":0.32854655},\"attribution\":{\"contributions\":24000.0,\"distributions\":0.0,\"income\":0.0,\"realizedPnl\":0.0,\"unrealizedPnlChange\":3418.17,\"fxEffect\":0.0,\"fees\":0.0,\"taxes\":0.0,\"residual\":0.0},\"risk\":{\"volatility\":0.1189155,\"maxDrawdown\":-0.03476272,\"peakDate\":\"2026-10-29\",\"troughDate\":\"2026-11-12\",\"recoveryDate\":\"2026-11-30\",\"drawdownDurationDays\":32},\"dataQuality\":{\"status\":\"ok\"},\"isMixedTrackingMode\":false}"
+          }
+        ],
+        "structuredContent": {
+          "id": "all",
+          "periodStartDate": "2025-12-01",
+          "periodEndDate": "2026-12-01",
+          "currency": "EUR",
+          "mode": "timeWeighted",
+          "basisStatus": "notApplicable",
+          "summary": {
+            "amount": 3418.17,
+            "percent": 0.15043676,
+            "method": "timeWeighted",
+            "basis": "marketValue",
+            "quality": "ok",
+            "amountStatus": "complete",
+            "percentStatus": "complete",
+            "basisStatus": "notApplicable"
+          },
+          "returns": {
+            "twr": 0.15043676,
+            "annualizedTwr": 0.15054719,
+            "irr": 0.15337452,
+            "annualizedIrr": 0.15348725,
+            "valueReturn": 0.32828824,
+            "annualizedValueReturn": 0.32854655
+          },
+          "attribution": {
+            "contributions": 24000.0,
+            "distributions": 0.0,
+            "income": 0.0,
+            "realizedPnl": 0.0,
+            "unrealizedPnlChange": 3418.17,
+            "fxEffect": 0.0,
+            "fees": 0.0,
+            "taxes": 0.0,
+            "residual": 0.0
+          },
+          "risk": {
+            "volatility": 0.1189155,
+            "maxDrawdown": -0.03476272,
+            "peakDate": "2026-10-29",
+            "troughDate": "2026-11-12",
+            "recoveryDate": "2026-11-30",
+            "drawdownDurationDays": 32
+          },
+          "dataQuality": {
+            "status": "ok"
+          },
+          "isMixedTrackingMode": false
+        },
+        "isError": false
+      }
+    }
+  }
+}

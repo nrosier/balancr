@@ -1,0 +1,78 @@
+{
+  "note": "All accounts.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 14,
+      "method": "tools/call",
+      "params": {
+        "name": "get_cash_balances",
+        "arguments": {}
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/10\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 14,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"accounts\":[{\"accountId\":\"00000000-0000-4000-8000-000000000003\",\"accountName\":\"Synthetic Brokerage\",\"accountCurrency\":\"EUR\",\"balances\":[{\"currency\":\"EUR\",\"amount\":7072.0}],\"status\":\"ready\",\"totalAccountCurrency\":7072.0,\"totalBaseCurrency\":7072.0},{\"accountId\":\"00000000-0000-4000-8000-000000000004\",\"accountName\":\"Synthetic Cash Account\",\"accountCurrency\":\"EUR\",\"balances\":[{\"currency\":\"EUR\",\"amount\":8500.0}],\"status\":\"ready\",\"totalAccountCurrency\":8500.0,\"totalBaseCurrency\":8500.0}],\"grandTotalBase\":15572.0,\"baseCurrency\":\"EUR\"}"
+          }
+        ],
+        "structuredContent": {
+          "accounts": [
+            {
+              "accountId": "00000000-0000-4000-8000-000000000003",
+              "accountName": "Synthetic Brokerage",
+              "accountCurrency": "EUR",
+              "balances": [
+                {
+                  "currency": "EUR",
+                  "amount": 7072.0
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 7072.0,
+              "totalBaseCurrency": 7072.0
+            },
+            {
+              "accountId": "00000000-0000-4000-8000-000000000004",
+              "accountName": "Synthetic Cash Account",
+              "accountCurrency": "EUR",
+              "balances": [
+                {
+                  "currency": "EUR",
+                  "amount": 8500.0
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 8500.0,
+              "totalBaseCurrency": 8500.0
+            }
+          ],
+          "grandTotalBase": 15572.0,
+          "baseCurrency": "EUR"
+        },
+        "isError": false
+      }
+    }
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "note": "One SECURITIES account, viewMode table. Holdings carry no ISIN. truncated true with originalCount 4 is a false positive: 3 securities returned, the 4th row is cash, which is counted before the cash filter.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 11,
+      "method": "tools/call",
+      "params": {
+        "name": "get_holdings",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000003",
+          "viewMode": "table"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/8\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 11,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"holdings\":[{\"account\":\"Synthetic Brokerage\",\"assetId\":\"00000000-0000-4000-8000-000000000005\",\"symbol\":\"ZZ00000000036\",\"name\":\"Synthetic Corp Gamma\",\"instrumentType\":\"EQUITY\",\"holdingType\":\"Security\",\"openDate\":\"2025-07-20\",\"quantity\":119.0,\"marketValueBase\":6021.4,\"costBasisBase\":3332.0,\"unrealizedGainBase\":2689.4,\"unrealizedGainPct\":0.8071428571428572,\"realizedGainBase\":0.0,\"totalGainBase\":2689.4,\"totalGainPct\":0.8071428571428572,\"incomeBase\":0.0,\"totalReturnBase\":2689.4,\"totalReturnPct\":0.8071428571428572,\"returnBasisBase\":3332.0,\"dayChangeBase\":8.33,\"dayChangePct\":0.0014,\"weight\":0.20529644,\"currency\":\"EUR\",\"localCurrency\":\"EUR\",\"price\":50.6,\"marketValueLocal\":6021.4,\"costBasisLocal\":3332.0,\"fxRate\":1.0},{\"account\":\"Synthetic Brokerage\",\"assetId\":\"00000000-0000-4000-8000-000000000006\",\"symbol\":\"ZZ00000000028\",\"name\":\"Synthetic Govt Bond B\",\"instrumentType\":\"EQUITY\",\"holdingType\":\"Security\",\"openDate\":\"2025-07-20\",\"quantity\":102.0,\"marketValueBase\":7100.22,\"costBasisBase\":5916.0,\"unrealizedGainBase\":1184.22,\"unrealizedGainPct\":0.20017241379310344,\"realizedGainBase\":0.0,\"totalGainBase\":1184.22,\"totalGainPct\":0.20017241379310344,\"incomeBase\":0.0,\"totalReturnBase\":1184.22,\"totalReturnPct\":0.20017241379310344,\"returnBasisBase\":5916.0,\"dayChangeBase\":19.38,\"dayChangePct\":0.0027,\"weight\":0.24207824,\"currency\":\"EUR\",\"localCurrency\":\"EUR\",\"price\":69.61,\"marketValueLocal\":7100.22,\"costBasisLocal\":5916.0,\"fxRate\":1.0},{\"account\":\"Synthetic Brokerage\",\"assetId\":\"00000000-0000-4000-8000-000000000007\",\"symbol\":\"ZZ00000000010\",\"name\":\"Synthetic Index Fund A\",\"instrumentType\":\"EQUITY\",\"holdingType\":\"Security\",\"openDate\":\"2025-07-20\",\"quantity\":85.0,\"marketValueBase\":9136.65,\"costBasisBase\":9180.0,\"unrealizedGainBase\":-43.35,\"unrealizedGainPct\":-0.004722222222222222,\"realizedGainBase\":0.0,\"totalGainBase\":-43.35,\"totalGainPct\":-0.004722222222222222,\"incomeBase\":0.0,\"totalReturnBase\":-43.35,\"totalReturnPct\":-0.004722222222222222,\"returnBasisBase\":9180.0,\"dayChangeBase\":16.15,\"dayChangePct\":0.0018,\"weight\":0.31150924,\"currency\":\"EUR\",\"localCurrency\":\"EUR\",\"price\":107.49,\"marketValueLocal\":9136.65,\"costBasisLocal\":9180.0,\"fxRate\":1.0}],\"totalValue\":22258.269999999997,\"currency\":\"EUR\",\"accountScope\":\"00000000-0000-4000-8000-000000000003\",\"viewMode\":\"table\",\"truncated\":true,\"originalCount\":4}"
+          }
+        ],
+        "structuredContent": {
+          "holdings": [
+            {
+              "account": "Synthetic Brokerage",
+              "assetId": "00000000-0000-4000-8000-000000000005",
+              "symbol": "ZZ00000000036",
+              "name": "Synthetic Corp Gamma",
+              "instrumentType": "EQUITY",
+              "holdingType": "Security",
+              "openDate": "2025-07-20",
+              "quantity": 119.0,
+              "marketValueBase": 6021.4,
+              "costBasisBase": 3332.0,
+              "unrealizedGainBase": 2689.4,
+              "unrealizedGainPct": 0.8071428571428572,
+              "realizedGainBase": 0.0,
+              "totalGainBase": 2689.4,
+              "totalGainPct": 0.8071428571428572,
+              "incomeBase": 0.0,
+              "totalReturnBase": 2689.4,
+              "totalReturnPct": 0.8071428571428572,
+              "returnBasisBase": 3332.0,
+              "dayChangeBase": 8.33,
+              "dayChangePct": 0.0014,
+              "weight": 0.20529644,
+              "currency": "EUR",
+              "localCurrency": "EUR",
+              "price": 50.6,
+              "marketValueLocal": 6021.4,
+              "costBasisLocal": 3332.0,
+              "fxRate": 1.0
+            },
+            {
+              "account": "Synthetic Brokerage",
+              "assetId": "00000000-0000-4000-8000-000000000006",
+              "symbol": "ZZ00000000028",
+              "name": "Synthetic Govt Bond B",
+              "instrumentType": "EQUITY",
+              "holdingType": "Security",
+              "openDate": "2025-07-20",
+              "quantity": 102.0,
+              "marketValueBase": 7100.22,
+              "costBasisBase": 5916.0,
+              "unrealizedGainBase": 1184.22,
+              "unrealizedGainPct": 0.20017241379310344,
+              "realizedGainBase": 0.0,
+              "totalGainBase": 1184.22,
+              "totalGainPct": 0.20017241379310344,
+              "incomeBase": 0.0,
+              "totalReturnBase": 1184.22,
+              "totalReturnPct": 0.20017241379310344,
+              "returnBasisBase": 5916.0,
+              "dayChangeBase": 19.38,
+              "dayChangePct": 0.0027,
+              "weight": 0.24207824,
+              "currency": "EUR",
+              "localCurrency": "EUR",
+              "price": 69.61,
+              "marketValueLocal": 7100.22,
+              "costBasisLocal": 5916.0,
+              "fxRate": 1.0
+            },
+            {
+              "account": "Synthetic Brokerage",
+              "assetId": "00000000-0000-4000-8000-000000000007",
+              "symbol": "ZZ00000000010",
+              "name": "Synthetic Index Fund A",
+              "instrumentType": "EQUITY",
+              "holdingType": "Security",
+              "openDate": "2025-07-20",
+              "quantity": 85.0,
+              "marketValueBase": 9136.65,
+              "costBasisBase": 9180.0,
+              "unrealizedGainBase": -43.35,
+              "unrealizedGainPct": -0.004722222222222222,
+              "realizedGainBase": 0.0,
+              "totalGainBase": -43.35,
+              "totalGainPct": -0.004722222222222222,
+              "incomeBase": 0.0,
+              "totalReturnBase": -43.35,
+              "totalReturnPct": -0.004722222222222222,
+              "returnBasisBase": 9180.0,
+              "dayChangeBase": 16.15,
+              "dayChangePct": 0.0018,
+              "weight": 0.31150924,
+              "currency": "EUR",
+              "localCurrency": "EUR",
+              "price": 107.49,
+              "marketValueLocal": 9136.65,
+              "costBasisLocal": 9180.0,
+              "fxRate": 1.0
+            }
+          ],
+          "totalValue": 22258.269999999997,
+          "currency": "EUR",
+          "accountScope": "00000000-0000-4000-8000-000000000003",
+          "viewMode": "table",
+          "truncated": true,
+          "originalCount": 4
+        },
+        "isError": false
+      }
+    }
+  }
+}

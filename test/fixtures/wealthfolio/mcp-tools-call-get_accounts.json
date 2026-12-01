@@ -1,0 +1,72 @@
+{
+  "note": "includeHidden and includeArchived true.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "method": "tools/call",
+      "params": {
+        "name": "get_accounts",
+        "arguments": {
+          "includeHidden": true,
+          "includeArchived": true
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/7\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"accounts\":[{\"id\":\"00000000-0000-4000-8000-000000000003\",\"name\":\"Synthetic Brokerage\",\"accountType\":\"SECURITIES\",\"currency\":\"EUR\",\"isActive\":true,\"isArchived\":false,\"trackingMode\":\"TRANSACTIONS\",\"isDefault\":false},{\"id\":\"00000000-0000-4000-8000-000000000004\",\"name\":\"Synthetic Cash Account\",\"accountType\":\"CASH\",\"currency\":\"EUR\",\"isActive\":true,\"isArchived\":false,\"trackingMode\":\"TRANSACTIONS\",\"isDefault\":false}],\"count\":2}"
+          }
+        ],
+        "structuredContent": {
+          "accounts": [
+            {
+              "id": "00000000-0000-4000-8000-000000000003",
+              "name": "Synthetic Brokerage",
+              "accountType": "SECURITIES",
+              "currency": "EUR",
+              "isActive": true,
+              "isArchived": false,
+              "trackingMode": "TRANSACTIONS",
+              "isDefault": false
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000004",
+              "name": "Synthetic Cash Account",
+              "accountType": "CASH",
+              "currency": "EUR",
+              "isActive": true,
+              "isArchived": false,
+              "trackingMode": "TRANSACTIONS",
+              "isDefault": false
+            }
+          ],
+          "count": 2
+        },
+        "isError": false
+      }
+    }
+  }
+}

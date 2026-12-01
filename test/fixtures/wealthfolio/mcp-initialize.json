@@ -1,0 +1,49 @@
+{
+  "note": "Protocol 2025-03-26. Reply is text/event-stream. The server issues an Mcp-Session-Id response header (value replaced).",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {
+          "name": "balancr-spike",
+          "version": "0.0.0"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000002"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {
+          "tools": {}
+        },
+        "serverInfo": {
+          "name": "wealthfolio",
+          "version": "3.13.1"
+        },
+        "instructions": "Read and write access to the user's Wealthfolio portfolio: accounts, holdings, valuations, performance, activities, income, goals, health, classifications, spending, and budgets. Write capabilities (drafting and committing activities, classification suggestions and commits, organizing spending, and managing budgets) depend on the scopes granted to the access token in use. For wrong or missing prices, get_asset shows an asset's listing, quote currency, provider and stored quotes, prepare_asset_update fixes its listing, currency or provider, and refresh_market_data refetches prices. Creating and updating accounts needs accounts:write; saving holdings snapshots and adding alternative assets and liabilities needs holdings:write."
+      }
+    }
+  }
+}

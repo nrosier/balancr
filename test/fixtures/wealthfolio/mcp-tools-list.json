@@ -1,0 +1,2233 @@
+{
+  "note": "Full tools/list for a token holding the 8 read scopes (46 tools, all readOnlyHint true).",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001",
+      "mcp-protocol-version": "2025-03-26"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/list",
+      "params": {}
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/0\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "tools": [
+          {
+            "name": "get_holdings",
+            "title": "Get holdings",
+            "description": "Get portfolio holdings for an account or all accounts. Returns symbol, quantity, market value, cost basis, and gain/loss for each holding. Gain/loss amounts and percentages are expressed in the portfolio base currency and include FX effects. Excludes cash, so totalValue covers securities and alternative assets; use get_cash_balances for cash. Omit accountId for aggregate holdings across all accounts. Use viewMode to control display: 'treemap' for visual composition chart with daily performance, 'table' for detailed list, or 'both' to show both views.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "description": "Account ID to get holdings for. Omit for all accounts."
+                },
+                "viewMode": {
+                  "type": "string",
+                  "enum": [
+                    "table",
+                    "treemap",
+                    "both"
+                  ],
+                  "description": "Display mode: 'treemap' for composition chart with daily gains (best for 'how is my portfolio today?'), 'table' for detailed list, 'both' for treemap + table",
+                  "default": "treemap"
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get holdings",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_accounts",
+            "title": "Get accounts",
+            "description": "Get every active investment account. Pass includeHidden or includeArchived to add hidden or archived accounts. Returns account id, name, type, currency, active and archived flags, tracking mode, group, and sync provider for each account.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "displayMode": {
+                  "type": "string",
+                  "enum": [
+                    "full",
+                    "compact"
+                  ],
+                  "description": "Pass 'compact' when fetching accounts as input for another tool call (e.g., resolving account name before import_csv). Omit when the user directly asked to see their accounts."
+                },
+                "includeHidden": {
+                  "type": "boolean",
+                  "description": "Also return hidden accounts (isActive false). Default false."
+                },
+                "includeArchived": {
+                  "type": "boolean",
+                  "description": "Also return archived accounts. Default false."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get accounts",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_cash_balances",
+            "title": "Get cash balances",
+            "description": "Get cash balances for investment accounts. Returns per-account, per-currency cash positions with totals in both account currency and base currency. Use this when the user asks about cash, available funds, uninvested money, or account balances. Unavailable totals are null; per-currency balances and accounting status remain available.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "description": "Account ID. Omit for all accounts."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get cash balances",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "search_activities",
+            "title": "Search activities",
+            "description": "Search and get investment activities (transactions) such as buys, sells, dividends, deposits, and withdrawals. Supports filtering, date ranges, and pagination. Returns paginated results with totalPages so you can request more pages if needed. Activities carry cashBalance, the account's cash in cashBalanceCurrency: with cashBalanceScope ROW (cash and credit-card accounts), the cash right after that activity, useful for reconciling against a bank statement; with DAY (other accounts), the cash at the end of the activity's day in the account currency, the same on every activity of that day. Absent for holdings-tracked accounts and for days whose value could not be computed (such as cash in a currency with no exchange rate): treat it as unknown, not zero. Two ADJUSTMENT activities with subtypes CONVERSION_OUT and CONVERSION_IN on one day are one in-kind conversion: the units of one asset become units of another at their cost, with no sale, gain or cash.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "description": "Filter by account ID (optional, all accounts if not provided)"
+                },
+                "activityType": {
+                  "type": "string",
+                  "description": "Filter by activity type",
+                  "enum": [
+                    "BUY",
+                    "SELL",
+                    "DIVIDEND",
+                    "DEPOSIT",
+                    "WITHDRAWAL",
+                    "TRANSFER_IN",
+                    "TRANSFER_OUT",
+                    "INTEREST",
+                    "FEE",
+                    "SPLIT",
+                    "TAX",
+                    "CREDIT",
+                    "ADJUSTMENT"
+                  ]
+                },
+                "query": {
+                  "type": "string",
+                  "description": "Search transaction notes, ticker and asset name. Use query or the legacy symbol alias, not both."
+                },
+                "symbol": {
+                  "type": "string",
+                  "description": "Compatibility alias for query; searches notes and asset identity, not just tickers."
+                },
+                "dateFrom": {
+                  "type": "string",
+                  "description": "Start date filter in YYYY-MM-DD format (optional)"
+                },
+                "dateTo": {
+                  "type": "string",
+                  "description": "End date filter in YYYY-MM-DD format (optional)"
+                },
+                "needsReview": {
+                  "type": "boolean",
+                  "description": "Only activities flagged for review (true) or not flagged (false)"
+                },
+                "page": {
+                  "type": "integer",
+                  "description": "Page number, 1-based (default: 1)",
+                  "default": 1
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "description": "Number of results per page (default: 50, max: 200)",
+                  "default": 50
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Search activities",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_goals",
+            "title": "Get goals",
+            "description": "Get investment goals with current progress. Returns goal title, target amount, current amount, progress percentage, and deadline for each goal.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            },
+            "annotations": {
+              "title": "Get goals",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_valuation_history",
+            "title": "Get valuation history",
+            "description": "Get historical portfolio valuations over time. Returns daily valuation points with total value and net contributions. Omit accountId for aggregate valuations across all accounts. Useful for analyzing portfolio growth, performance trends, and comparing value vs contributions.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "description": "Account ID to get valuations for. Omit for all accounts aggregated."
+                },
+                "startDate": {
+                  "type": "string",
+                  "description": "Start date in YYYY-MM-DD format. Defaults to 365 days ago."
+                },
+                "endDate": {
+                  "type": "string",
+                  "description": "End date in YYYY-MM-DD format. Defaults to today."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get valuation history",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_income",
+            "title": "Get income",
+            "description": "Fetch income summary including dividends, interest, and other income. Returns total income, monthly average, year-over-year growth, breakdown by type, and top income-generating assets. unconvertedCurrencies lists currencies with no exchange rate to the base currency; their income is left out of the totals and growth, so say they are incomplete.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "string",
+                  "enum": [
+                    "YTD",
+                    "LAST_YEAR",
+                    "ALL"
+                  ],
+                  "description": "Time period for income summary: YTD (year to date), LAST_YEAR, or ALL (all time). Defaults to YTD."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get income",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_asset_allocation",
+            "title": "Get asset allocation",
+            "description": "Get portfolio asset allocation breakdown. Can group by asset class, sector, region, risk level, or security type. Supports drill-down to see holdings within a specific category.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Account ID to get allocation for. Omit for all accounts."
+                },
+                "groupBy": {
+                  "type": "string",
+                  "enum": [
+                    "class",
+                    "sector",
+                    "region",
+                    "risk",
+                    "security_type"
+                  ],
+                  "description": "Grouping: 'class' (Equity/Fixed Income/Cash), 'sector' (Technology/Healthcare/etc), 'region' (North America/Europe/etc), 'risk' (Low/Medium/High), 'security_type' (Stock/ETF/Bond)",
+                  "default": "class"
+                },
+                "taxonomyId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "For drill-down: taxonomy ID (use value from previous allocation response)"
+                },
+                "categoryId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "For drill-down: category ID to show holdings for (use value from previous allocation response)"
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get asset allocation",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_performance",
+            "title": "Get performance",
+            "description": "Get portfolio performance metrics including TWR, IRR, value return, attribution, volatility, and max drawdown. Omit accountId for aggregate performance across all accounts.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "description": "Account ID to get performance for. Omit for all accounts."
+                },
+                "period": {
+                  "type": "string",
+                  "description": "Time period for performance calculation",
+                  "enum": [
+                    "1M",
+                    "3M",
+                    "6M",
+                    "YTD",
+                    "1Y",
+                    "ALL"
+                  ],
+                  "default": "YTD"
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get performance",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_health_status",
+            "title": "Get health status",
+            "description": "Read the cached portfolio health status produced by the Health Center. `overallSeverity` is one of INFO | WARNING | ERROR | CRITICAL, or NOT_COMPUTED when no check has run yet in this session (in that case `issues` is empty). Pass `refresh: true` to run the checks now, as the Health Center's run does, when the status is NOT_COMPUTED or `isStale`, or after the user fixed data; it reads only local data and also refreshes the Health Center's cached status. A refresh within a minute of the last run returns that run. Each issue has `severity` (same scale), `category` (PRICE_STALENESS | FX_INTEGRITY | CLASSIFICATION | DATA_CONSISTENCY | ACCOUNT_CONFIGURATION | SETTINGS_CONFIGURATION), `title`, `message`, `affectedCount`, optional `affectedMvPct` (share of portfolio market value impacted, as a fraction 0.0-1.0), optional `details`, and optional `activityIssues` (activityId, kind, fallback message and optional reason with code/params). Issues also carry ids, so you need not parse prose: optional `code` and `params`; `dataHash` (changes when the data behind the issue changes); `affectedItems` (id, label, optional symbol); `fixAction` (kind `fix`, `id`, label, and the `assetIds` or `accountIds` it targets; it is the first diagnostic's primary fix, so read each diagnostic's actions for the full set); and `diagnostics`, one per root cause, each with `code` (e.g. MISSING_MARKET_QUOTE, MISSING_MANUAL_VALUATION, MISSING_FX_RATE), `entities` (kind such as asset, account, activity or currencyPair, id, label), optional `date` and `dateRange` (start, end, inclusive), and `actions` (`fix` actions with id and target ids, `navigate` actions with a label; `primary` marks the recommended one). At most 20 diagnostics are returned per issue; `diagnosticsTruncated` and `totalDiagnostics` say when more exist. Fix action ids are sync_prices, retry_sync, rebuild_account_history and migrate_legacy_classifications. To act on them with tools: sync_prices and retry_sync map to `refresh_market_data` for the listed assetIds; for a missing market quote or manual value, read the asset's stored prices with `get_quote_history` over the diagnostic's `date`/`dateRange`, then refresh with `refresh_market_data` or import the missing prices with `commit_quote_import`; when prices are off because the asset's quote currency is wrong (for example GBp vs GBP), read the asset with `get_asset` and change it with `prepare_asset_update` / `commit_asset_update`. Use these tools only when they are available to you; otherwise point the user to the Health Center. `isStale` is true when the cache is older than 5 minutes. Use this to diagnose data problems (missing prices, stale FX rates, negative balances, unclassified assets) and guide the user to fixes in the Health Center.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "refresh": {
+                  "type": "boolean",
+                  "description": "Run the health checks now and return the fresh status, instead of reading the cached one. Default false."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get health status",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "list_categorization_context",
+            "title": "List categorization context",
+            "description": "Prerequisite for `propose_transaction_categories`. Returns the activity-scope taxonomies, recent few-shot examples, and the list of cash transactions that need AI categorization (rows pre-matched by rules or same-payee history are excluded from `unproposed` but are NOT applied). After receiving this result, call `propose_transaction_categories` with the SAME filters to render the review widget whenever `summary.total > 0`. If `unproposed` is empty / `needsAiJudgement` is 0, call it with `aiProposals: []`; otherwise infer the best `taxonomyId` + `categoryKey` pair for each `unproposed` row from `taxonomies` using `examples` + merchant-name knowledge, then pass those as `aiProposals`. Never tell the user categories were applied from this context result alone. Do NOT pass `accountIds` for generic mentions like 'credit card' — the spending settings already restrict to opted-in accounts.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "activityIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Optional explicit set of activity IDs."
+                },
+                "accountIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "OMIT unless the user names a specific account by exact name or ID."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "uncategorized",
+                    "all",
+                    "needs_review"
+                  ],
+                  "description": "Default: uncategorized."
+                },
+                "startDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "endDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "Max rows. Default 100."
+                }
+              }
+            },
+            "annotations": {
+              "title": "List categorization context",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "list_asset_taxonomies",
+            "title": "List asset taxonomies",
+            "description": "List asset-scoped taxonomy summaries, or categories for one selected asset taxonomy. First call without arguments to choose the taxonomy. Then call with taxonomyId or taxonomyName and includeCategories=true to get category IDs. For sector/top-level allocation requests, use categoryDepth=\"root\" so only root categories are returned. For region screenshots that list countries, use categoryDepth=\"all\" to get child country categories and parent IDs; use matching leaf country category IDs when available, and aggregate to root region categories only for top-level/root region requests. Use categoryDepth=\"all\" for detailed industry/subindustry requests.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "taxonomyId": {
+                  "type": "string",
+                  "description": "Optional asset-scoped taxonomy ID. Use this when you already selected the taxonomy from a prior summary call."
+                },
+                "taxonomyName": {
+                  "type": "string",
+                  "description": "Optional exact taxonomy name to fetch. Prefer taxonomyId when available."
+                },
+                "includeCategories": {
+                  "type": "boolean",
+                  "description": "Whether to include category IDs. Defaults to false for summary calls and true when taxonomyId or taxonomyName is provided."
+                },
+                "categoryDepth": {
+                  "type": "string",
+                  "enum": [
+                    "root",
+                    "all"
+                  ],
+                  "description": "Category set to return when includeCategories is true. Defaults to root. Use root for sector/top-level allocation; use all only for detailed categories."
+                }
+              }
+            },
+            "annotations": {
+              "title": "List asset taxonomies",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_asset_taxonomy_assignments",
+            "title": "Get asset taxonomy assignments",
+            "description": "Read current asset taxonomy assignments for one active local asset. assetQuery may be an asset ID, exact ticker/display code, provider-suffixed ticker like SHOP.TO, or an asset name such as Apple Inc. Use this for read-only current-classification questions. For classification update/draft requests, use prepare_asset_classification instead because it returns current assignments and handles ambiguous asset matches in the widget.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "assetQuery": {
+                  "type": "string",
+                  "description": "Active local asset ID, ticker/display code, provider-suffixed ticker, or asset name."
+                },
+                "taxonomyId": {
+                  "type": "string",
+                  "description": "Optional taxonomy ID filter. Omit to return all asset-scoped taxonomy assignments for the asset."
+                }
+              },
+              "required": [
+                "assetQuery"
+              ]
+            },
+            "annotations": {
+              "title": "Get asset taxonomy assignments",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_portfolios",
+            "title": "Get portfolios",
+            "description": "Get the list of saved portfolios. A portfolio is a named group of accounts used as a reporting scope. Returns each portfolio's id, name, description, and member account ids.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            },
+            "annotations": {
+              "title": "Get portfolios",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_net_worth",
+            "title": "Get net worth",
+            "description": "Get net worth (total assets minus total liabilities) as of a date, with a breakdown by asset category and by liability. Pass startDate to also include a net worth history series. Covers investment accounts plus alternative assets and liabilities. Totals are null when valuation is incomplete; valueStatus and missingFx explain why. Breakdowns then contain known subtotals only.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "description": "As-of date in YYYY-MM-DD format. Defaults to today."
+                },
+                "startDate": {
+                  "type": "string",
+                  "description": "When set (YYYY-MM-DD), include a net worth history series from this date through the as-of date."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get net worth",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_contribution_limits",
+            "title": "Get contribution limits",
+            "description": "Get contribution limits (e.g. RRSP/TFSA/401k) with the configured yearly limit, the amount contributed so far, and the remaining contribution room in base currency.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            },
+            "annotations": {
+              "title": "Get contribution limits",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "propose_transaction_categories",
+            "title": "Propose transaction categories",
+            "description": "Render the categorization widget for the user to review and confirm. Run `list_categorization_context` FIRST to see the taxonomies, recent few-shot examples, and the unproposed rows. If `needsAiJudgement` is 0 and total is > 0, still call this tool with `aiProposals: []` so the rule/history draft proposals appear in the review widget. Otherwise reason about each unproposed row, then call this tool with `aiProposals` filled in. The tool runs deterministic rule + same-payee history matches, merges your `aiProposals` for the rows those passes didn't cover, and renders the widget. Do NOT pass `accountIds` for generic mentions like 'credit card' or 'this account'.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "activityIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Optional explicit set of activity IDs to propose for. Intersected with the other filters."
+                },
+                "accountIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "OMIT unless the user names a specific account by exact name or ID."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "uncategorized",
+                    "all",
+                    "needs_review"
+                  ],
+                  "description": "Default: uncategorized."
+                },
+                "startDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "endDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "Max rows to propose. Default 100 (also the cap). When the returned `summary.total` equals the limit, more uncategorized rows likely remain — see system prompt for the continuation flow."
+                },
+                "aiProposals": {
+                  "type": "array",
+                  "description": "Your inferred categories for the rows returned as `unproposed` from `list_categorization_context`. Pass [] only when that context result returned needsAiJudgement = 0. Each entry: { activityId, taxonomyId, categoryKey, confidence (0–1), reason }.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "activityId": {
+                        "type": "string"
+                      },
+                      "taxonomyId": {
+                        "type": "string"
+                      },
+                      "categoryKey": {
+                        "type": "string"
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "activityId",
+                      "taxonomyId",
+                      "categoryKey"
+                    ]
+                  }
+                }
+              }
+            },
+            "annotations": {
+              "title": "Propose transaction categories",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "create_categorization_rule",
+            "title": "Create categorization rule",
+            "description": "Draft a persistent categorization rule for user confirmation. Call this when the user gives a generalizable hint like 'T&T is groceries', 'treat coffee shops as food', 'gym charges are health'. The rule is not saved by this tool. \n\nWORKFLOW: In the in-app assistant, render the confirmation widget and stop; the widget saves the rule when confirmed. In an external MCP client, show the returned draft to the user and, after confirmation, pass its `rule` object to `commit_categorization_rule`. \n\nUse `pattern: \"T&T\"` with default `matchType: \"contains\"` for typical merchant-name hints. Get both `taxonomyId` and `categoryKey` from the `taxonomies` list returned by `list_categorization_context`. If the user scopes the hint to an account, pass that account's ID as `accountId`.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Short rule name shown in settings. Default: derive from pattern, e.g. \"T&T → Groceries\"."
+                },
+                "pattern": {
+                  "type": "string",
+                  "description": "Substring/pattern matched against transaction notes. contains/starts_with/exact are case-insensitive; regex is a Rust regex and is case-sensitive unless it uses an inline flag like (?i). For \"contains\" matchType use a distinctive merchant fragment (e.g. \"T&T\", \"COBS BREAD\")."
+                },
+                "matchType": {
+                  "type": "string",
+                  "enum": [
+                    "contains",
+                    "starts_with",
+                    "exact",
+                    "regex"
+                  ],
+                  "description": "Default \"contains\". Use stricter modes only if user asked."
+                },
+                "categoryKey": {
+                  "type": "string",
+                  "description": "Category key from the activity-scope taxonomies (e.g. \"groceries\")."
+                },
+                "taxonomyId": {
+                  "type": "string",
+                  "description": "Taxonomy ID containing categoryKey. Required because category keys are taxonomy-scoped."
+                },
+                "activityType": {
+                  "type": "string",
+                  "description": "Optional activity-type narrowing (e.g. WITHDRAWAL). Usually omit."
+                },
+                "accountId": {
+                  "type": "string",
+                  "description": "Optional account ID when the user explicitly scopes the rule to one account."
+                }
+              },
+              "required": [
+                "pattern",
+                "taxonomyId",
+                "categoryKey"
+              ]
+            },
+            "annotations": {
+              "title": "Create categorization rule",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "list_categorization_rules",
+            "title": "List categorization rules",
+            "description": "List the saved transaction categorization rules: the user's own, rules installed from a bundled country preset, and rules an add-on saved (origin user/preset/addon). Each rule matches an activity's notes by `pattern` and `matchType`, optionally only for one `activityType`, an amount condition or one account, and assigns `categoryId` in `taxonomyId`. When several rules match, the highest `priority` wins; rules are returned in that order. list_categorization_context already applies these rules, so rows they match do not appear in its `unproposed` list. To apply a rule's category yourself, use propose_transaction_categories and commit_transaction_categories; to re-apply all rules, use rerun_categorization_rules.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "taxonomyId": {
+                  "type": "string",
+                  "description": "Only rules that assign a category in this taxonomy (e.g. spending_categories or income_sources)."
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "preset",
+                    "addon"
+                  ],
+                  "description": "Only rules with this origin."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "List categorization rules",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "preview_categorization_rules",
+            "title": "Preview categorization rules",
+            "description": "Preview reapplying native categorization rules over effective Spending accounts. Reports matched activities, eligible changes, protected split/manual rows, skipped existing assignments and already-unchanged targets. No writes or outbox. Defaults to onlyUncategorized:true. Execution re-evaluates current state; this preview is not a frozen snapshot.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "onlyUncategorized": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "True: only fill activities without a category. False: also replace categories that rules, imports or AI set."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Preview categorization rules",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_categorization_rule_change",
+            "title": "Prepare categorization rule change",
+            "description": "Preview an existing transaction categorization rule edit or deletion by ruleId. changes is an editable-field patch, or null to delete. Identity and provenance are preserved. Returns a fresh full expected snapshot for commit. Saving a rule never reruns history; use rerun_categorization_rules separately after review. No writes.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "ruleId": {
+                  "type": "string"
+                },
+                "changes": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "description": "The rule object returned by create_categorization_rule, after user review. Copy its fields unchanged unless the user requests an edit.",
+                      "properties": {
+                        "accountId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "pattern": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512
+                        },
+                        "matchType": {
+                          "type": "string",
+                          "enum": [
+                            "contains",
+                            "starts_with",
+                            "exact",
+                            "regex"
+                          ]
+                        },
+                        "taxonomyId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "categoryId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "activityType": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "amountOp": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "eq",
+                            "gt",
+                            "gte",
+                            "lt",
+                            "lte",
+                            "between",
+                            null
+                          ]
+                        },
+                        "amountValue": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "amountValue2": {
+                          "type": [
+                            "string",
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "priority": {
+                          "type": "integer"
+                        },
+                        "isGlobal": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "ruleId",
+                "changes"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare categorization rule change",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "list_categorization_presets",
+            "title": "List categorization presets",
+            "description": "List bundled country rule presets, versions, installed status and rule counts. Independent of transaction availability. Import upgrades only unmodified preset rules, respects native deletion tracking and preserves user-edited rules. Removing a preset keeps edited rules as standalone rules. Neither action reruns history.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "annotations": {
+              "title": "List categorization presets",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_categorization_preset",
+            "title": "Prepare categorization preset",
+            "description": "Preview importing/upgrading or removing a bundled categorization preset. Shows current preset rules and native preservation policy. Commit re-evaluates current state; this is not a frozen historical rerun. No writes.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "presetId": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "import",
+                    "remove"
+                  ]
+                }
+              },
+              "required": [
+                "presetId",
+                "action"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare categorization preset",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_spending_context",
+            "title": "Get spending context",
+            "description": "Discover whether Spending is enabled, its effective opted-in accounts, excluded categories, base currency and timezone. Read-only; never enables Spending or enrolls accounts. Categories and rule configuration remain discoverable even when disabled.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "annotations": {
+              "title": "Get spending context",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "search_spending_transactions",
+            "title": "Search spending transactions",
+            "description": "Search posted cash transactions only within enabled, opted-in Spending accounts. Filters intersect, including explicit activityIds. Returns totalCount, offset, limit and hasMore; paginate until hasMore is false. All amounts and effectiveAllocations are in each transaction's currency; do not add different currencies. Splits win over legacy hidden assignments: use effectiveAllocations for categories, and hasHiddenAssignment for diagnostics. Full splits are returned for explicit reviewed replacement through commit_transaction_categories(expectedSplits). No FX or investment access is needed.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string",
+                  "description": "Case-insensitive text search over transaction notes/payee."
+                },
+                "activityIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "accountIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "categoryIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "subcategoryIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "eventIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "activityTypes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "DEPOSIT",
+                      "WITHDRAWAL",
+                      "TRANSFER_IN",
+                      "TRANSFER_OUT",
+                      "FEE",
+                      "TAX",
+                      "INTEREST",
+                      "CREDIT"
+                    ]
+                  }
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "uncategorized",
+                    "categorized",
+                    "needs_review"
+                  ]
+                },
+                "startDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "endDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "minAmount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "maxAmount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sortBy": {
+                  "type": "string",
+                  "enum": [
+                    "date",
+                    "amount"
+                  ]
+                },
+                "sortDir": {
+                  "type": "string",
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ]
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 50
+                }
+              },
+              "additionalProperties": false
+            },
+            "annotations": {
+              "title": "Search spending transactions",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_budget",
+            "title": "Get budget",
+            "description": "Read the native budget configuration and computed snapshot without initializing or changing stored data. periodKey is YYYY-MM (omitted: current month in the configured timezone), or default for base targets. Default targets are inherited by ANY month without an override, including historical months; they are not effective-dated. Explicit monthly overrides win. Removing a monthly override restores the current default. Missing default groups are resolved in memory with native stable IDs. Amounts use the user's base currency and the native budget period FX convention.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "periodKey": {
+                  "type": "string",
+                  "description": "YYYY-MM or default; omit for the current local month."
+                }
+              },
+              "additionalProperties": false
+            },
+            "annotations": {
+              "title": "Get budget",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "list_spending_events",
+            "title": "List spending events",
+            "description": "List stored Spending event definitions and event types. Configuration is discoverable even with Spending disabled or no opted-in accounts. A transaction may be tagged outside an event's date range, including purchases before a trip. Use search_spending_transactions with eventIds to inspect opted-in transactions.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "annotations": {
+              "title": "List spending events",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_spending_report",
+            "title": "Get spending report",
+            "description": "Read Wealthfolio's existing Spending report: current/prior income, consumption, saving, net, category breakdowns and daily series. Uses opted-in accounts, native transfer/exclusion policy and snapshot FX at each window end. Always inspect calculationQuality; native services omit unavailable FX and do not yet report completeness. No accounting changes or writes.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "startDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "endDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "accountIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "startDate",
+                "endDate"
+              ]
+            },
+            "annotations": {
+              "title": "Get spending report",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_spending_insight",
+            "title": "Get spending insight",
+            "description": "Read the native Spending insight, reconciled groups, budgets, comparisons, pace and remaining amounts for a date window. Reuses Wealthfolio's current accounting and pure missing-group resolution. Both explicit comparison bounds override compare. Inspect calculationQuality before interpreting converted totals as complete.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "startDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "endDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "accountIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "compareStartDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "compareEndDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "compare": {
+                  "type": "string",
+                  "enum": [
+                    "prior",
+                    "year_over_year"
+                  ]
+                }
+              },
+              "required": [
+                "startDate",
+                "endDate"
+              ]
+            },
+            "annotations": {
+              "title": "Get spending insight",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_event_spending_summaries",
+            "title": "Get event spending summaries",
+            "description": "Read native per-event Spending totals, categories and daily breakdowns in base currency. Optional date bounds select events by overlap; all opted-in transactions tagged to visible events contribute, including purchases outside event dates. FX uses the end bound or now. Inspect calculationQuality; unavailable FX is excluded by the native service.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "startDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                },
+                "endDate": {
+                  "type": "string",
+                  "description": "Inclusive. A YYYY-MM-DD day in the user's timezone, or an RFC 3339 timestamp."
+                }
+              }
+            },
+            "annotations": {
+              "title": "Get event spending summaries",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_spending_splits",
+            "title": "Prepare spending splits",
+            "description": "Preview exact category allocations for one opted-in Spending transaction, including a receipt interpreted by the caller. Show all existing assignments/splits being replaced, line amounts/notes, native currency, total and remaining. Include tax, discounts, tips and rounding as explicit lines; put uncertain interpretation in reviewNotes and resolve it with the user. No upload/OCR or writes. Uses native split validation; commit requires a valid, freshly reviewed proposal.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "activityId": {
+                  "type": "string"
+                },
+                "splits": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "taxonomyId": {
+                        "type": "string",
+                        "enum": [
+                          "spending_categories",
+                          "income_sources",
+                          "savings_categories"
+                        ]
+                      },
+                      "categoryId": {
+                        "type": "string"
+                      },
+                      "amount": {
+                        "type": "string",
+                        "description": "Exact positive decimal in transaction currency; all lines must sum to its absolute amount."
+                      },
+                      "note": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sortOrder": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "taxonomyId",
+                      "categoryId",
+                      "amount"
+                    ]
+                  }
+                },
+                "reviewNotes": {
+                  "type": "string",
+                  "description": "Explain uncertainty or receipt interpretation for user review; never persisted."
+                }
+              },
+              "required": [
+                "activityId",
+                "splits"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare spending splits",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_spending_allocation_clear",
+            "title": "Prepare spending allocation clear",
+            "description": "Review removing all split lines and the selected transaction-taxonomy assignment from one Spending transaction. Shows every allocation being removed and other stored assignments retained. This is explicit clearing, separate from categorizing or replacing splits. Financial fields and event tags are preserved. No writes.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "activityId": {
+                  "type": "string"
+                },
+                "taxonomyId": {
+                  "type": "string",
+                  "enum": [
+                    "spending_categories",
+                    "income_sources",
+                    "savings_categories"
+                  ]
+                }
+              },
+              "required": [
+                "activityId",
+                "taxonomyId"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare spending allocation clear",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_budget_change",
+            "title": "Prepare budget change",
+            "description": "Preview one native budget operation: set/remove category target or group buffer, copy month targets with explicit overwrite, create/edit/reorder/delete custom groups with reassignment, assign a category to a group, set/remove rollover, or explicitly reset groups. Read-only; returns before state, exact proposed configuration and scope/effects for review. Defaults apply to ANY inheriting month, including past months. Expense targets are limits; savings targets are goals. Moving a category between groups never changes how its money counts.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "change": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "target": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "periodKey": {
+                              "type": "string",
+                              "description": "default or YYYY-MM. Defaults affect every inheriting month, including historical months."
+                            },
+                            "targetType": {
+                              "type": "string",
+                              "enum": [
+                                "category",
+                                "group_buffer"
+                              ]
+                            },
+                            "taxonomyId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "spending_categories",
+                                "savings_categories",
+                                "income_sources",
+                                null
+                              ]
+                            },
+                            "categoryId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "groupId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "amount": {
+                              "type": "string",
+                              "description": "Exact nonnegative decimal in the profile base currency. Category targets require a top-level category; group_buffer requires groupId. Expense targets and buffers are spending limits; savings targets are goals to reach."
+                            }
+                          },
+                          "required": [
+                            "periodKey",
+                            "targetType",
+                            "amount"
+                          ]
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "set_target"
+                        }
+                      },
+                      "required": [
+                        "target",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "remove_target"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "sourcePeriodKey": {
+                          "type": "string"
+                        },
+                        "targetPeriodKey": {
+                          "type": "string"
+                        },
+                        "overwrite": {
+                          "type": "boolean",
+                          "description": "True explicitly replaces all destination targets; false preserves existing destination rows."
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "copy_targets"
+                        }
+                      },
+                      "required": [
+                        "sourcePeriodKey",
+                        "targetPeriodKey",
+                        "overwrite",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "group": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "key": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "color": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "icon": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sortOrder": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "isSystem": {
+                              "type": "boolean",
+                              "const": false
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ]
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "create_group"
+                        }
+                      },
+                      "required": [
+                        "group",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "changes": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "color": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "icon": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "sortOrder": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "update_group"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "changes",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "reassignToGroupId": {
+                          "type": "string"
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "delete_group"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "reassignToGroupId",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "taxonomyId": {
+                          "type": "string",
+                          "enum": [
+                            "spending_categories",
+                            "savings_categories"
+                          ],
+                          "description": "Taxonomy of the category; a category is identified by taxonomy and id. Defaults to spending_categories."
+                        },
+                        "categoryId": {
+                          "type": "string"
+                        },
+                        "groupId": {
+                          "type": "string"
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "assign_category"
+                        }
+                      },
+                      "required": [
+                        "taxonomyId",
+                        "categoryId",
+                        "groupId",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "setting": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "id": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "targetType": {
+                              "type": "string",
+                              "enum": [
+                                "category",
+                                "group"
+                              ]
+                            },
+                            "taxonomyId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "enum": [
+                                "spending_categories",
+                                "savings_categories",
+                                null
+                              ]
+                            },
+                            "categoryId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "groupId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "startMonth": {
+                              "type": "string"
+                            },
+                            "startingBalance": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "targetType",
+                            "startMonth",
+                            "startingBalance"
+                          ]
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "set_rollover"
+                        }
+                      },
+                      "required": [
+                        "setting",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "operation": {
+                          "type": "string",
+                          "const": "remove_rollover"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "operation"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "operation": {
+                          "type": "string",
+                          "const": "reset_groups"
+                        }
+                      },
+                      "required": [
+                        "operation"
+                      ]
+                    }
+                  ]
+                },
+                "periodKey": {
+                  "type": "string",
+                  "description": "default or YYYY-MM for the resulting budget view. Each target carries its own explicit periodKey."
+                }
+              },
+              "required": [
+                "change"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare budget change",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_spending_event",
+            "title": "Prepare spending event",
+            "description": "Preview creating, editing or deleting a Spending event definition. Omit eventId to create; provide eventId plus a complete edited event to update, or event:null explicitly to delete. Returns fresh expected state and total tag count removed on deletion. Date edits preserve all existing tags, including purchases outside the range. No writes.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "eventId": {
+                  "type": "string"
+                },
+                "event": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "eventTypeId": {
+                          "type": "string"
+                        },
+                        "startDate": {
+                          "type": "string",
+                          "description": "YYYY-MM-DD or RFC3339 inclusive bound."
+                        },
+                        "endDate": {
+                          "type": "string",
+                          "description": "YYYY-MM-DD or RFC3339 inclusive bound."
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "eventTypeId",
+                        "startDate",
+                        "endDate"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "event"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare spending event",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_spending_event_tag",
+            "title": "Prepare spending event tag",
+            "description": "Review attaching, moving or clearing one opted-in Spending transaction's event tag. Returns the scoped transaction and previous/new event IDs. Event date ranges do not restrict tagging. No writes; commit each reviewed transaction separately.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "activityId": {
+                  "type": "string"
+                },
+                "eventId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Event to attach, or null explicitly to untag."
+                }
+              },
+              "required": [
+                "activityId",
+                "eventId"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare spending event tag",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_spending_import_metadata",
+            "title": "Prepare spending import metadata",
+            "description": "Resolve mapped CSV category/subcategory/event columns for ALREADY SAVED Spending transaction IDs from commit_activity_import.financialRows or transaction search. Categories require taxonomyId plus stable categoryKey; optional subcategoryKey must descend from that category. Event ID is preferred; an event name must match uniquely. Unknown/ambiguous values need review; nothing is implicitly created. Returns explicit eligible category assignments and independent event-tag changes for review, with protected/conflicting rows listed. No writes. Financial import is a separate Activities-permission stage; after it succeeds, retry only metadata against saved IDs, never reimport financial successes. Category and event commits are separate operations, not a claimed atomic combined import.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "rows": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 100,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "activityId": {
+                        "type": "string"
+                      },
+                      "taxonomyId": {
+                        "type": "string",
+                        "enum": [
+                          "spending_categories",
+                          "income_sources",
+                          "savings_categories"
+                        ]
+                      },
+                      "categoryKey": {
+                        "type": "string"
+                      },
+                      "subcategoryKey": {
+                        "type": "string"
+                      },
+                      "eventId": {
+                        "type": "string"
+                      },
+                      "eventName": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "activityId"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "rows"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare spending import metadata",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_import_mapping",
+            "title": "Get import mapping",
+            "description": "Get an account's saved CSV import mapping/template (column→field mappings, symbol and activity-type mappings, and parse config) so you can map a new CSV the same way prior imports were mapped. Returns an empty mapping when none is saved.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "description": "Account to fetch the saved mapping for."
+                },
+                "contextKind": {
+                  "type": "string",
+                  "description": "Mapping context. Defaults to CSV_ACTIVITY."
+                }
+              },
+              "required": [
+                "accountId"
+              ]
+            },
+            "annotations": {
+              "title": "Get import mapping",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "find_transfer_matches",
+            "title": "Find transfer matches",
+            "description": "Find posted transfers (TRANSFER_IN / TRANSFER_OUT) in active accounts that are not linked to their other side. Each comes with its linkState and up to candidateLimit (default 3) candidates the app's Link Transfer dialog suggests: the opposite direction with the same amount and currency (or the same asset and quantity for securities) within windowDays, best first with confidence, reasons and warnings. An unlinked transfer between two owned accounts counts as income and spending; after the user confirms a pair, link it with link_transfer_activities. linkState: needs_counterpart and broken_link are unlinked transfers the Health Center reports; external is marked as money from or to outside the portfolio, which imports set unless the source says internal, so an external transfer with a clear candidate may still be one side of an internal move. A transfer without candidates may still have another side the matcher cannot see, such as a different currency or amount, or a date outside windowDays; ask the user. Filter by linkStates, accountId and dateFrom/dateTo (UTC calendar days); results are newest first, paged with offset and limit, and total counts every match. Pass activityId to check one transfer: when it is linked, linkedTo names its other side and linkedState is linked, or linked_but_marked_external when a leg is still marked external (which the Health Center also reports; linking the pair again clears it).",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "activityId": {
+                  "type": "string",
+                  "description": "Check this one transfer instead of scanning."
+                },
+                "accountId": {
+                  "type": "string",
+                  "description": "Only transfers in this account."
+                },
+                "dateFrom": {
+                  "type": "string",
+                  "description": "YYYY-MM-DD UTC calendar day, inclusive."
+                },
+                "dateTo": {
+                  "type": "string",
+                  "description": "YYYY-MM-DD UTC calendar day, inclusive."
+                },
+                "linkStates": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "needs_counterpart",
+                      "broken_link",
+                      "external"
+                    ]
+                  },
+                  "description": "Only these states (default all three)."
+                },
+                "windowDays": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 90,
+                  "description": "Days a candidate may be from the transfer (default 7)."
+                },
+                "candidateLimit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 25,
+                  "description": "Candidates per transfer (default 3)."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Transfers to skip, for paging (default 0)."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "Transfers returned (default 25)."
+                }
+              }
+            },
+            "annotations": {
+              "title": "Find transfer matches",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "list_transaction_categories",
+            "title": "List transaction categories",
+            "description": "List transaction categories, including their IDs, stable keys, parents, colors and descriptions, for spending_categories, income_sources and savings_categories. Omit taxonomyId to return all three activity taxonomies. Works without accounts or transactions. Asset taxonomies are excluded. To add a category, call prepare_transaction_category, show the draft to the user, then call commit_transaction_category after confirmation.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "taxonomyId": {
+                  "type": "string",
+                  "enum": [
+                    "spending_categories",
+                    "income_sources",
+                    "savings_categories"
+                  ]
+                }
+              }
+            },
+            "annotations": {
+              "title": "List transaction categories",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_transaction_category",
+            "title": "Prepare transaction category",
+            "description": "Prepare a new transaction category WITHOUT saving it. Choose spending_categories, income_sources or savings_categories and a unique key; use list_transaction_categories for existing keys and optional parent IDs. Returns a category draft with an ID and defaults. Show the draft to the user and, after confirmation, pass its category object unchanged to commit_transaction_category. This creates categories only, never assignments or asset taxonomies.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "taxonomyId": {
+                  "type": "string",
+                  "enum": [
+                    "spending_categories",
+                    "income_sources",
+                    "savings_categories"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Display name of the new transaction category."
+                },
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Stable key, unique within the selected taxonomy, with no whitespace or control characters. Preserve it when committing."
+                },
+                "parentId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Optional category ID from list_transaction_categories in the same taxonomy. Omit for a root category."
+                },
+                "color": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "description": "Optional #RRGGBB color; defaults to #808080."
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "taxonomyId",
+                "name",
+                "key"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare transaction category",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "prepare_transaction_category_change",
+            "title": "Prepare transaction category change",
+            "description": "Review an existing transaction category update or deletion. Supply expected as the complete category from discovery; proposed is the edited snapshot, or null to delete. Names, descriptions, colors, icons, sort order and parent may change; IDs, stable key and timestamps stay unchanged. Returns reference blockers and automatic links removed on deletion. No writes. User budget references block deletion; organization permission never deletes budget configuration.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "expected": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "taxonomyId": {
+                      "type": "string",
+                      "enum": [
+                        "spending_categories",
+                        "income_sources",
+                        "savings_categories"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "color": {
+                      "type": "string"
+                    },
+                    "parentId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "sortOrder": {
+                      "type": "integer"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "taxonomyId",
+                    "name",
+                    "key",
+                    "color",
+                    "parentId",
+                    "description",
+                    "sortOrder",
+                    "createdAt",
+                    "updatedAt"
+                  ]
+                },
+                "proposed": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "taxonomyId": {
+                          "type": "string",
+                          "enum": [
+                            "spending_categories",
+                            "income_sources",
+                            "savings_categories"
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "key": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": "string"
+                        },
+                        "parentId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "icon": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sortOrder": {
+                          "type": "integer"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "taxonomyId",
+                        "name",
+                        "key",
+                        "color",
+                        "parentId",
+                        "description",
+                        "sortOrder",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "expected",
+                "proposed"
+              ]
+            },
+            "annotations": {
+              "title": "Prepare transaction category change",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_asset",
+            "title": "Get asset",
+            "description": "Read one asset's market-data setup and price state, to find why its prices are missing or wrong. Pass `assetId`, or `query` (symbol, symbol with exchange suffix such as `CSPX.L`, symbol and MIC, or name; active assets only). A query that matches several assets returns `candidates` instead; call again with the chosen `assetId`. Returns `asset` (kind, instrument type, symbol, exchange MIC, ISIN, quote mode MARKET or MANUAL, `quoteCurrency`, `preferredProvider` and per-provider `providerSymbols`), `latestQuote` (date, close, currency, source, `isStale`, and `missingReason` when there is none), `syncState` (provider of the last sync, last sync time, error count, and a generic `lastError` when the last sync failed; the details stay in the app), `quoteSources` (stored quotes grouped by source and currency with count and first and last date: rows in a currency other than `quoteCurrency` point to a wrong listing or currency), and `holdings` (accounts holding it, with quantity). Reads stored data only; it never calls a market data provider.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "string",
+                  "description": "Asset id, from get_holdings, get_health_status or a previous get_asset."
+                },
+                "query": {
+                  "type": "string",
+                  "description": "Symbol, symbol with exchange suffix, symbol and MIC, or name, when the asset id is unknown."
+                }
+              },
+              "required": []
+            },
+            "annotations": {
+              "title": "Get asset",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_quote_history",
+            "title": "Get quote history",
+            "description": "Read an asset's stored daily quotes: date, close, currency and source (a provider id, MANUAL or BROKER). Defaults to the last 365 days up to today; pass `startDate` and `endDate` (YYYY-MM-DD) for another range and `source` to keep one source. Rows are newest first; a day can have one row per source. At most `limit` rows (default 500, max 2000) are returned, with `truncated` set when more matched. Use it to find missing days or rows in the wrong currency; days without a row have no stored price. Reads stored data only.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "assetId": {
+                  "type": "string",
+                  "description": "Asset id, from get_asset or get_holdings."
+                },
+                "startDate": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "First day, YYYY-MM-DD. Default: 365 days before endDate."
+                },
+                "endDate": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Last day, YYYY-MM-DD. Default: today."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "Only rows from this source, e.g. YAHOO or MANUAL."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2000,
+                  "description": "Most rows to return. Default 500."
+                }
+              },
+              "required": [
+                "assetId"
+              ]
+            },
+            "annotations": {
+              "title": "Get quote history",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_market_data_providers",
+            "title": "Get market data providers",
+            "description": "List the market data providers: built-in ones and the user's custom providers, with `id` (what an asset's preferred provider is set to; custom providers are `CUSTOM:<code>`), `enabled`, `priority` (lower runs first), coverage, whether an API key is needed and set, and for built-in providers asset and error counts and the last sync (error details stay in the app; custom providers report none here). Only enabled providers are used for syncs and lookups. Provider settings, API keys and custom provider sources (URLs, headers) are not shown and cannot be changed here; the user edits them in Settings > Market Data.",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            },
+            "annotations": {
+              "title": "Get market data providers",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_holdings_snapshots",
+            "title": "Get holdings snapshots",
+            "description": "Read an account's holdings snapshots. Without date: the snapshot dates, newest first, with source and counts. With date (YYYY-MM-DD): that date's positions (assetId, symbol, quantity, average cost, currency) and cash balances. For HOLDINGS-mode accounts these snapshots are the holdings; for TRANSACTIONS-mode accounts they are calculated from activities. Use the assetIds from here in prepare_holdings_snapshot.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "description": "Account id from get_accounts."
+                },
+                "date": {
+                  "type": "string",
+                  "description": "YYYY-MM-DD. Omit to list the dates."
+                }
+              },
+              "required": [
+                "accountId"
+              ]
+            },
+            "annotations": {
+              "title": "Get holdings snapshots",
+              "readOnlyHint": true
+            }
+          },
+          {
+            "name": "get_exchange_rates",
+            "title": "Get exchange rates",
+            "description": "Read the stored exchange rates that valuations use; nothing is fetched from a provider. Without dates: the latest rate of each registered currency pair (from, to, rate, the rate's date and source), optionally only pairs involving the given currencies; a pair with no stored rate yet returns an error instead. With dates (YYYY-MM-DD, up to 31): for each given currency, its rate into `to` (default: the base currency) on each date, as valuations would use it; a pair with no stored rate returns an error for that row. A rate means 1 unit of from = rate units of to.",
+            "inputSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "currencies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Currency codes, such as USD; minor units such as GBp are case-sensitive. Required with dates."
+                },
+                "dates": {
+                  "type": "array",
+                  "maxItems": 31,
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Days to read the rates on, YYYY-MM-DD."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "Target currency for dated rates; the base currency when left out."
+                }
+              }
+            },
+            "annotations": {
+              "title": "Get exchange rates",
+              "readOnlyHint": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}
