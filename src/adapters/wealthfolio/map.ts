@@ -35,6 +35,7 @@ import {
   apportionCents,
   centsToAmount,
   classifyAssignments,
+  shapeError,
   toCentsStrict,
   type ClassPart,
 } from './classes.ts'
@@ -65,9 +66,8 @@ const CURRENCY = /^[A-Za-z]{3}$/
 //  Errors and money helpers
 // ---------------------------------------------------------------------------
 
-function shape(message: string): WealthfolioError {
-  return new WealthfolioError(message, '/mcp', 'shape')
-}
+/** Shared with `classes.ts` (`shapeError`), so both files build the same error. */
+const shape = shapeError
 
 /** Integer cents of a required money field. Null or absent throws, naming the field. */
 function requiredCents(path: string, value: number | null | undefined): number {
@@ -307,8 +307,9 @@ function mapRow(
   // price below half a cent therefore emits 0. A stored 0 is read downstream as "unpriced":
   // snapshot.ts substitutes another row's price when it sees 0 (about line 114), so a real
   // holding priced below one cent is mis-reported as unpriced. The holding VALUE is not affected:
-  // it comes from marketValueBase, not from price times quantity. Known limitation, tracked for
-  // the snapshot store, not fixed here.
+  // it comes from marketValueBase, not from price times quantity. Known limitation, not fixed here:
+  // the fix belongs in the snapshot store, which has no dedicated issue yet, so it is tracked
+  // under the umbrella issue #657 until one is opened.
   const marketPrice = centsToAmount(priceCents)
 
   const rows: PortfolioHolding[] = parts.map((part, k) => {
@@ -373,6 +374,8 @@ function mapAccountHoldings(
 
   // Reconcile against the tool's own total. A row dropped from the list shows here.
   const totalCents = requiredCents(`${label}.totalValue`, answer.totalValue)
+  // Each row's value rounds to whole cents, by at most half a cent, and the total rounds by at most
+  // half a cent too: the gap is at most n/2 + 1/2 cents, so it is an integer at most ceil(n/2).
   const tolerance = Math.ceil(answer.holdings.length / 2)
   if (!Number.isSafeInteger(valueCents) || Math.abs(valueCents - totalCents) > tolerance) {
     throw shape(`${label} rows do not add up to its totalValue; a row may be missing`)
@@ -445,24 +448,49 @@ function build(input: PortfolioInput): Built {
     return mapAccountHoldings(account.id, answer, base, ctx)
   })
 
-  // Finding 4, narrowed. Two distinct assets with NO ISIN that share a bare symbol would merge
-  // silently in `toHoldingSnapshots`, which keys on `isin ?? symbol`, so they are refused. Two
-  // assets that share an ISIN are one instrument (a cross-listing, or one fund at two brokers),
-  // and `snapshot.ts` merges them on purpose, so they are allowed. One asset split across
-  // classes keeps its own owner, and its `<symbol>#CLASS` parts never collide with it.
-  const owner = new Map<string, string>()
-  for (const entry of accountHoldings) {
+  // `toHoldingSnapshots` keys a position on `isin ?? symbol`, and merges rows with the same key.
+  // Three rules keep that merge honest, and the same asset never collides with itself:
+  //  - Two distinct assets with NO ISIN that share a bare symbol are refused (item 4 of #657 review).
+  //  - An ISIN-less symbol that equals an ISIN already used by another asset is refused.
+  //  - Two assets sharing an ISIN are one instrument (a cross-listing, or one fund at two brokers),
+  //    and merge on purpose, but only when their classes agree. A different class is refused,
+  //    because the merge keeps the first row's class and would move value between classes silently.
+  interface KeyUse {
+    readonly owner: string
+    readonly isIsin: boolean
+    readonly assetClass: string | null
+    /** `<account>.rows[<n>]`, the output row index, for the message. */
+    readonly where: string
+  }
+  const keys = new Map<string, KeyUse>()
+  accountHoldings.forEach((entry, a) => {
     entry.rows.forEach((row, i) => {
-      if (row.isin !== undefined) return
-      const symbol = row.symbol ?? ''
-      const assetOwner = entry.owners[i]!
-      const seen = owner.get(symbol)
-      if (seen !== undefined && seen !== assetOwner) {
+      const use: KeyUse = {
+        owner: entry.owners[i]!,
+        isIsin: row.isin !== undefined,
+        assetClass: row.assetClass ?? null,
+        where: `accounts[${a}].rows[${i}]`,
+      }
+      const key = row.isin ?? row.symbol ?? ''
+      const seen = keys.get(key)
+      if (seen === undefined || seen.owner === use.owner) {
+        if (seen === undefined) keys.set(key, use)
+        return
+      }
+      if (seen.isIsin && use.isIsin) {
+        // Same ISIN, different assets: one instrument. Merged only when the classes agree.
+        if (seen.assetClass !== use.assetClass) {
+          throw shape(`get_holdings: ${seen.where} and ${use.where} share an ISIN but differ in asset class`)
+        }
+        return
+      }
+      if (!seen.isIsin && !use.isIsin) {
         throw shape('get_holdings: two distinct assets without an ISIN share a symbol')
       }
-      owner.set(symbol, assetOwner)
+      // One row's symbol equals another asset's ISIN, in either order.
+      throw shape(`get_holdings: ${seen.where} and ${use.where} produce the same instrument key`)
     })
-  }
+  })
 
   const cash = mapCash(input.cash, base, includedIds)
   return {
@@ -573,6 +601,12 @@ export interface StitchedHistory {
   readonly warnings: string[]
 }
 
+/**
+ * Day count since the epoch. Kept here rather than `daysBetween` in `src/util/month.ts`: that
+ * helper throws a plain `Error` on a bad date, and every date this file reads must fail as a
+ * `shape` error that names the field. This is called only after `isRealCalendarDate`, so the
+ * plain arithmetic is safe.
+ */
 function dayNumber(date: string): number {
   return Date.parse(`${date}T00:00:00Z`) / DAY_MS
 }
@@ -604,6 +638,11 @@ interface AccountSeries {
 
 /** One account's daily series, validated and deduplicated. Null when it has no points. */
 function accountSeries(history: HistoryForAccount, base: string): AccountSeries | null {
+  // Item 1. The D4 gate reads this holdings answer, so the answer must be for this account. A
+  // priced answer for another account, or one with no scope, must not satisfy the gate.
+  if (history.holdings.accountScope !== history.accountId) {
+    throw shape('get_holdings answered for a different account than the one asked for, so the D4 gate cannot be read')
+  }
   if (hasUnpricedHoldings(history.holdings)) {
     // Wealthfolio counts an unpriced holding as zero here, not as missing, so the series
     // would sit silently low. Refused until the real-instance check says otherwise (D4).
@@ -664,6 +703,12 @@ export function stitchHistory(input: {
 }): StitchedHistory {
   assertBaseCurrency(input.baseCurrency)
   const base = input.baseCurrency
+  // Item 2. Two entries for one account would sum its series twice. Refused, not merged.
+  const seenIds = new Set<string>()
+  input.accounts.forEach((history, index) => {
+    if (seenIds.has(history.accountId)) throw shape(`accounts[${index}].accountId is listed twice`)
+    seenIds.add(history.accountId)
+  })
   const series = input.accounts.map((history) => accountSeries(history, base))
   const present = series.filter((entry): entry is AccountSeries => entry !== null)
   const warnings: string[] = []
@@ -798,8 +843,9 @@ export function mapPerformance(input: {
   readonly firstActivityDate?: string | undefined
 }): MappedPerformance {
   assertBaseCurrency(input.baseCurrency)
-  // Period rule (finding 3). The answer carries `periodStartDate` and `periodEndDate` but no
-  // `period` label, so the window is checked against what was asked:
+  // The period requested, validated against the answer's window. The answer carries
+  // `periodStartDate` and `periodEndDate` but no `period` label, so the window is checked against
+  // what was asked:
   //  - `max` or undefined: the answer must start on or before the earliest activity date. The
   //    caller must supply that date. Without it, `max` is refused, because the mapper cannot
   //    tell a full-history answer from a trailing one.

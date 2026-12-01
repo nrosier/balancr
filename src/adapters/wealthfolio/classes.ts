@@ -88,7 +88,8 @@ export function classForCategory(categoryId: string): ClassResult {
 
 const TOTAL_BP = 10_000
 
-function shapeError(message: string): WealthfolioError {
+/** A `shape` WealthfolioError with the fixed `/mcp` path. Shared with `map.ts`, which has no other use for its own copy. */
+export function shapeError(message: string): WealthfolioError {
   return new WealthfolioError(message, '/mcp', 'shape')
 }
 

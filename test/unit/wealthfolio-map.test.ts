@@ -480,6 +480,59 @@ describe('reconciliation and the holdings cap (mcp-tools-call-get_holdings-over-
     expect(snaps[0]!.valueCents).toBe(3000)
   })
 
+  // Item 3: one ISIN under two different classes would merge in the snapshot and keep the first
+  // row's class, moving value between allocation classes. Refused.
+  it('refuses two assets that share an ISIN but carry different classes (EQUITY vs FIXED_INCOME)', () => {
+    const answer = holdings(
+      [
+        holdingRow({ assetId: 'cc-a', symbol: 'CCA', marketValueBase: 10, price: 10, quantity: 1 }),
+        holdingRow({ assetId: 'cc-b', symbol: 'CCB', marketValueBase: 20, price: 20, quantity: 1 }),
+      ],
+      30,
+      { accountScope: SECURITIES_ID },
+    )
+    const support = {
+      assets: new Map([
+        ['cc-a', assetOf('cc-a', 'CCA', 'IE00B0000002')],
+        ['cc-b', assetOf('cc-b', 'CCB', 'IE00B0000002')],
+      ]),
+      assignments: new Map([
+        ['cc-a', taxonomyOf('cc-a', [['EQUITY', 10_000]])],
+        ['cc-b', taxonomyOf('cc-b', [['FIXED_INCOME', 10_000]])],
+      ]),
+    }
+    expectShapeError(
+      () => map.mapPortfolioDetails({ ...oneAccount(answer), ...support }),
+      'share an ISIN but differ in asset class',
+    )
+  })
+
+  // Item 4: an ISIN-less row whose symbol equals another asset's ISIN would merge with it.
+  it('refuses an ISIN-less row whose symbol equals another asset\'s ISIN', () => {
+    const answer = holdings(
+      [
+        holdingRow({ assetId: 'ik-a', symbol: 'FUNDA', marketValueBase: 10, price: 10, quantity: 1 }),
+        holdingRow({ assetId: 'ik-b', symbol: 'IE00B0000003', marketValueBase: 20, price: 20, quantity: 1 }),
+      ],
+      30,
+      { accountScope: SECURITIES_ID },
+    )
+    const support = {
+      assets: new Map([
+        ['ik-a', assetOf('ik-a', 'FUNDA', 'IE00B0000003')],
+        ['ik-b', assetOf('ik-b', 'IE00B0000003', null)],
+      ]),
+      assignments: new Map([
+        ['ik-a', taxonomyOf('ik-a', [['EQUITY', 10_000]])],
+        ['ik-b', taxonomyOf('ik-b', [['EQUITY', 10_000]])],
+      ]),
+    }
+    expectShapeError(
+      () => map.mapPortfolioDetails({ ...oneAccount(answer), ...support }),
+      'produce the same instrument key',
+    )
+  })
+
   // Finding 6: the reconciliation tolerance is ceil(n / 2) cents. Odd n is where ceil and floor differ.
   // Each row is worth 20 euros, so the rows sum to 20n. The total is 20n plus `delta` cents.
   it.each([
@@ -857,11 +910,11 @@ const OTHER_ACC = '00000000-0000-4000-8000-000000000302'
  * A `get_holdings` answer for a history test: `n` priced rows (no null price, no null value), scoped
  * to HIST_ACC. The D4 gate reads it, so a history test with a priced account passes the gate.
  */
-function pricedHoldings(n: number): WealthfolioHoldings {
+function pricedHoldings(n: number, accountScope: string | null = HIST_ACC): WealthfolioHoldings {
   const rows = Array.from({ length: n }, (_, i) =>
     holdingRow({ assetId: `hp${i}`, symbol: `HP${i}`, marketValueBase: 10, price: 10, quantity: 1 }),
   )
-  return holdings(rows, 10 * n, { accountScope: HIST_ACC })
+  return holdings(rows, 10 * n, { accountScope })
 }
 /** The earliest activity date of the synthetic history: the first day of the 501-day fixture. */
 const FIRST_ACTIVITY = '2025-07-19'
@@ -957,8 +1010,8 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { chart } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 100)], },
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 50)], },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 100)] },
+        { accountId: OTHER_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1, OTHER_ACC), windows: [historyWindow(0, 10, () => 50, OTHER_ACC)] },
       ],
     })
     expect(chart).toHaveLength(10)
@@ -984,7 +1037,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
       baseCurrency: 'EUR',
       accounts: [
         { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [earlier], },
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [straddling], },
+        { accountId: OTHER_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1, OTHER_ACC), windows: [{ ...straddling, accountScope: OTHER_ACC }] },
       ],
     })
     const byDate = Object.fromEntries(chart.map((p) => [p.date, p.value]))
@@ -1017,8 +1070,8 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
         map.stitchHistory({
           baseCurrency: 'EUR',
           accounts: [
-            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 100)], },
-            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 5, () => 50)], },
+            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 100)] },
+            { accountId: OTHER_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1, OTHER_ACC), windows: [historyWindow(0, 5, () => 50, OTHER_ACC)] },
           ],
         }),
       'ends before the others',
@@ -1037,6 +1090,47 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     expectShapeError(
       () => map.stitchHistory({ baseCurrency: 'EUR', accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [gappy], }] }),
       'gap',
+    )
+  })
+
+  // Item 1: the D4 gate reads the holdings answer, so that answer must be for THIS account. A priced
+  // answer for another account must not satisfy the gate for account A.
+  it('a priced holdings answer scoped to another account, passed as account A, throws (item 1)', () => {
+    const otherAccountPriced = pricedHoldings(1, OTHER_ACC)
+    expect(map.hasUnpricedHoldings(otherAccountPriced)).toBe(false)
+    expectShapeError(
+      () =>
+        map.stitchHistory({
+          baseCurrency: 'EUR',
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: otherAccountPriced, windows: [historyWindow(0, 3, () => 1)] }],
+        }),
+      'holdings answered for a different account',
+    )
+  })
+
+  it('a holdings answer with a null accountScope throws, even when priced (item 1)', () => {
+    expectShapeError(
+      () =>
+        map.stitchHistory({
+          baseCurrency: 'EUR',
+          accounts: [{ accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1, null), windows: [historyWindow(0, 3, () => 1)] }],
+        }),
+      'holdings answered for a different account',
+    )
+  })
+
+  // Item 2: two entries for one account would double-count its series. That is refused outright.
+  it('two entries with the same accountId throw, rather than summing one account twice (item 2)', () => {
+    expectShapeError(
+      () =>
+        map.stitchHistory({
+          baseCurrency: 'EUR',
+          accounts: [
+            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 100)] },
+            { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(1), windows: [historyWindow(0, 10, () => 50)] },
+          ],
+        }),
+      'listed twice',
     )
   })
 
@@ -1063,9 +1157,11 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
   })
 
   it('refuses the series while any holding is unpriced (get_holdings-null-money with get_valuation_history-null-money, D4)', () => {
-    const unpriced = payload('mcp-tools-call-get_holdings-null-money', holdingsResultSchema)
+    // Both fixtures are scoped to other accounts ("102" and "all"). Re-scoped to HIST_ACC so the
+    // scope gate passes and the D4 gate is the one under test.
+    const unpriced = holdingsResultSchema.parse({ ...rawPayload('mcp-tools-call-get_holdings-null-money'), accountScope: HIST_ACC })
     expect(map.hasUnpricedHoldings(unpriced)).toBe(true)
-    const history = payload('mcp-tools-call-get_valuation_history-null-money', valuationHistoryResultSchema)
+    const history = valuationHistoryResultSchema.parse({ ...rawPayload('mcp-tools-call-get_valuation_history-null-money'), accountScope: HIST_ACC })
     expect(() =>
       map.stitchHistory({
         baseCurrency: 'EUR',
@@ -1158,11 +1254,11 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { chart, warnings } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(2), windows: [historyWindow(0, 3, () => 1)], },
+        { accountId: HIST_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(2), windows: [historyWindow(0, 3, () => 1)] },
         {
           accountId: OTHER_ACC,
           trackingMode: 'TRANSACTIONS',
-          holdings: pricedHoldings(2),
+          holdings: pricedHoldings(2, OTHER_ACC),
           windows: [valuationHistoryResultSchema.parse({ accountScope: OTHER_ACC, valuations: [], currency: 'EUR' })],
         },
       ],
@@ -1175,7 +1271,7 @@ describe('stitchHistory over the 501-day shape (mcp-tools-call-get_valuation_his
     const { warnings } = map.stitchHistory({
       baseCurrency: 'EUR',
       accounts: [
-        { accountId: OTHER_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(0), windows: [], },
+        { accountId: OTHER_ACC, trackingMode: 'TRANSACTIONS', holdings: pricedHoldings(0, OTHER_ACC), windows: [] },
       ],
     })
     expect(warnings.some((w) => w.includes('has positions but no valuation history'))).toBe(false)
