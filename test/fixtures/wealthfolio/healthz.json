@@ -1,0 +1,15 @@
+{
+  "note": "Plain text, no auth.",
+  "request": {
+    "method": "GET",
+    "url": "https://example.invalid/api/v1/healthz",
+    "headers": {}
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/plain; charset=utf-8"
+    },
+    "bodyText": "ok"
+  }
+}
