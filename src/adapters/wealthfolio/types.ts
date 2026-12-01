@@ -183,8 +183,9 @@ export const holdingRowSchema = z
     holdingType: z.string().nullish(),
     quantity: money,
     price: moneyOrNull,
-    /** The instrument's own currency; `marketValueBase` is in the base currency. */
+    /** The base currency (the answer's top-level `currency`), not the instrument's. The mapper does not read a holding's currency from here. */
     currency: z.string().nullish(),
+    /** The instrument's own currency, which is the one its `price` is in. The mapper takes a holding's currency from here. */
     localCurrency: z.string().nullish(),
     fxRate: moneyOrNull,
     marketValueBase: moneyOrNull,
