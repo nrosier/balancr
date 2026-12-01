@@ -51,14 +51,29 @@ export function integrationsRow(db: Db, tenantId: string): typeof tenantIntegrat
 export interface IntegrationAvailability {
   readonly actual: boolean
   readonly ghostfolio: boolean
+  /** The tenant's selected portfolio tracker (#657). */
+  readonly portfolioProvider: PortfolioProviderChoice
+  /** True only when the ACTIVE provider's credentials are complete; false for `none`. */
+  readonly portfolio: boolean
   readonly ai: boolean
 }
 
+export type PortfolioProviderChoice = typeof tenantIntegrations.$inferSelect['portfolioProvider']
+
 export function integrationAvailability(db: Db, tenantId: string): IntegrationAvailability {
   const row = integrationsRow(db, tenantId)
+  const ghostfolio = row.ghostfolioUrl !== '' && row.ghostfolioSecurityTokenEnc.length > 0
+  const wealthfolio = row.wealthfolioUrl !== '' && row.wealthfolioPatEnc.length > 0
   return {
     actual: row.actualServerUrl !== '' && row.actualSyncId !== '' && row.actualPasswordEnc.length > 0,
-    ghostfolio: row.ghostfolioUrl !== '' && row.ghostfolioSecurityTokenEnc.length > 0,
+    ghostfolio,
+    portfolioProvider: row.portfolioProvider,
+    portfolio:
+      row.portfolioProvider === 'ghostfolio'
+        ? ghostfolio
+        : row.portfolioProvider === 'wealthfolio'
+          ? wealthfolio
+          : false,
     ai: (() => {
       if (row.aiProvider === 'gemini-vertex') return row.googleCloudProject !== null
       if (row.aiProvider === 'openai-compatible') return row.aiBaseUrl !== null
@@ -85,6 +100,11 @@ export interface ResolvedIntegrations {
     readonly e2ePassword: string | null
   }
   readonly ghostfolio: {
+    readonly url: string
+    readonly token: string
+  }
+  readonly portfolioProvider: PortfolioProviderChoice
+  readonly wealthfolio: {
     readonly url: string
     readonly token: string
   }
@@ -122,6 +142,11 @@ export function resolvedIntegrations(db: Db, tenantId: string): ResolvedIntegrat
     ghostfolio: {
       url: row.ghostfolioUrl,
       token: row.ghostfolioSecurityTokenEnc.length > 0 ? decryptField(row.ghostfolioSecurityTokenEnc) : '',
+    },
+    portfolioProvider: row.portfolioProvider,
+    wealthfolio: {
+      url: row.wealthfolioUrl,
+      token: row.wealthfolioPatEnc.length > 0 ? decryptField(row.wealthfolioPatEnc) : '',
     },
     ai: {
       provider: row.aiProvider,
@@ -166,6 +191,8 @@ export function importEnvIntegrationsOnce(db: Db): boolean {
       actualE2ePasswordEnc: config.ACTUAL_E2E_PASSWORD ? encryptField(config.ACTUAL_E2E_PASSWORD) : null,
       ghostfolioUrl: config.GHOSTFOLIO_URL,
       ghostfolioSecurityTokenEnc: encryptField(config.GHOSTFOLIO_SECURITY_TOKEN),
+      portfolioProvider:
+        config.GHOSTFOLIO_URL !== '' && config.GHOSTFOLIO_SECURITY_TOKEN !== '' ? 'ghostfolio' : 'none',
       aiProvider: config.GEMINI_PROVIDER === 'vertex' ? 'gemini-vertex' : 'gemini-aistudio',
       aiApiKeyEnc: config.GEMINI_API_KEY ? encryptField(config.GEMINI_API_KEY) : null,
       googleCloudProject: config.GOOGLE_CLOUD_PROJECT ?? null,

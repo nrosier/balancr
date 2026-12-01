@@ -63,6 +63,8 @@ describe('resolvedIntegrations', () => {
         url: 'https://ghostfolio.example.com',
         token: 'ghostfolio-token',
       },
+      portfolioProvider: 'none',
+      wealthfolio: { url: '', token: '' },
       ai: {
         provider: 'gemini-aistudio',
         apiKey: 'gemini-key',

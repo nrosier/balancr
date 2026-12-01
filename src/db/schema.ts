@@ -240,7 +240,7 @@ export const accountMap = sqliteTable(
     tenantId: text('tenant_id')
       .notNull()
       .references(() => tenants.id),
-    source: text({ enum: ['actual', 'ghostfolio'] }).notNull(),
+    source: text({ enum: ['actual', 'ghostfolio', 'wealthfolio'] }).notNull(),
     /** Account id as the source system knows it. */
     externalId: text('external_id').notNull(),
     name: text().notNull(),
@@ -1711,6 +1711,17 @@ export const tenantIntegrations = sqliteTable('tenant_integrations', {
   actualCategorySourceLocale: text('actual_category_source_locale').notNull().default('en'),
   ghostfolioUrl: text('ghostfolio_url').notNull(),
   ghostfolioSecurityTokenEnc: text('ghostfolio_security_token_enc').notNull(),
+  /**
+   * Which portfolio tracker this tenant reads (#657): one at a time. The inactive
+   * provider's credentials stay stored, encrypted and inert, so switching back needs
+   * no retyping.
+   */
+  portfolioProvider: text('portfolio_provider', { enum: ['ghostfolio', 'wealthfolio', 'none'] })
+    .notNull()
+    .default('none'),
+  wealthfolioUrl: text('wealthfolio_url').notNull().default(''),
+  /** Personal access token, encrypted. A raw `''` means no secret (same as the Ghostfolio token). */
+  wealthfolioPatEnc: text('wealthfolio_pat_enc').notNull().default(''),
   aiProvider: text('ai_provider', {
     enum: ['gemini-aistudio', 'gemini-vertex', 'openai', 'xai', 'openai-compatible', 'anthropic'],
   }).notNull(),

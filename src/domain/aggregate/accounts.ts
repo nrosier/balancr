@@ -611,6 +611,9 @@ export function deriveMirrors(rows: readonly AccountMapRow[]): DerivedMirror[] {
     // portfolio, and the Actual account with the same name is a different question
     // — the one #131 is about, where the balances agree because both are synced.
     if (row.source === 'ghostfolio' && row.kind !== 'cash') continue
+    // Wealthfolio rows are never mirror-matched yet: the rule for them is PR-5's call
+    // (#657), and skipping keeps the Ghostfolio pairing exactly as it was.
+    if (row.source === 'wealthfolio') continue
     const key = normaliseAccountName(row.name)
     if (key === '') continue
     const bucket = byName.get(key) ?? { actual: [], ghostfolio: [] }

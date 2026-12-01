@@ -60,6 +60,7 @@ export function createTenantAndOwner(db: Db, input: CreateTenantAndOwnerInput): 
         actualE2ePasswordEnc: null,
         ghostfolioUrl: '',
         ghostfolioSecurityTokenEnc: encryptField(''),
+        portfolioProvider: 'none',
         aiProvider: 'gemini-aistudio',
         aiApiKeyEnc: null,
         googleCloudProject: null,
