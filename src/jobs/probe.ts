@@ -24,8 +24,8 @@
  * authentication: the probe resets the cached JWT on purpose, so an expired token is
  * diagnosed here rather than surfacing later as a mystery failure in a real job.
  */
-import { describeProbeFailure, probeGhostfolio } from '../adapters/ghostfolio/probe.ts'
-import type { ProbeCheck } from '../adapters/ghostfolio/probe.ts'
+import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import type { ProbeCheck } from '../adapters/portfolio/types.ts'
 import { config } from '../config.ts'
 import { saveProbe, type StoredReport } from './probe-state.ts'
 import type { Job, JobContext, JobDetail } from './runner.ts'
@@ -46,7 +46,8 @@ const storedCheck = (check: ProbeCheck): StoredReport['checks'][number] => ({
 })
 
 async function run({ db, tenantId, log }: JobContext): Promise<JobDetail> {
-  const report = await probeGhostfolio(db, tenantId)
+  const provider = portfolioProvider(db, tenantId)
+  const report = await provider.probe(db, tenantId)
 
   const stored: StoredReport = {
     checks: report.checks.map(storedCheck),
@@ -54,7 +55,7 @@ async function run({ db, tenantId, log }: JobContext): Promise<JobDetail> {
   }
   saveProbe(db, tenantId, 'ghostfolio', report.status, stored, report.at)
 
-  const failure = describeProbeFailure(report)
+  const failure = provider.describeProbeFailure(report)
   if (failure !== null) throw new Error(failure)
 
   // Only on success: a failure is already logged by the probe itself, per path.

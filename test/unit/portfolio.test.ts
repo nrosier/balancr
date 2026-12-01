@@ -11,13 +11,13 @@ import { z } from 'zod'
 import { applyMigrations } from '../../src/db/apply-migrations.ts'
 import { createTestDb } from '../../src/db/index.ts'
 import { getSoleTenantId } from '../../src/db/tenant.ts'
+import { portfolioDetailsSchema } from '../../src/adapters/ghostfolio/types.ts'
 import {
-  portfolioDetailsSchema,
   toCents,
-  type GhostfolioAccounts,
+  type PortfolioAccounts,
   type PortfolioDetails,
   type PortfolioPerformance,
-} from '../../src/adapters/ghostfolio/types.ts'
+} from '../../src/adapters/portfolio/types.ts'
 import {
   allocationByAssetClass,
   computePortfolioMetrics,
@@ -367,8 +367,8 @@ describe('toHoldingSnapshots', () => {
 })
 
 describe('toAccountValues', () => {
-  const accounts = (...list: GhostfolioAccounts['accounts']): GhostfolioAccounts =>
-    ({ accounts: list }) as GhostfolioAccounts
+  const accounts = (...list: PortfolioAccounts['accounts']): PortfolioAccounts =>
+    ({ accounts: list }) as PortfolioAccounts
 
   it('prefers the account value over its cash balance', () => {
     // `balance` is cash only; the value includes the positions held there, which

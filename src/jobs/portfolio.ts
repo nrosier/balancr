@@ -9,11 +9,8 @@
  * `twrBp` is one field on a page whose holdings and total are the point, so
  * losing the return figure must not lose the snapshot too.
  */
-import {
-  fetchPortfolioDetails,
-  fetchPortfolioPerformance,
-} from '../adapters/ghostfolio/client.ts'
-import type { PortfolioPerformance } from '../adapters/ghostfolio/types.ts'
+import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import type { PortfolioPerformance } from '../adapters/portfolio/types.ts'
 import { config } from '../config.ts'
 import { computePortfolioMetrics } from '../domain/portfolio/metrics.ts'
 import { toHoldingSnapshots } from '../domain/portfolio/snapshot.ts'
@@ -27,12 +24,13 @@ import type { Job, JobContext, JobDetail } from './runner.ts'
 async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
   const date = dateIn(now, config.TZ)
 
-  const details = await fetchPortfolioDetails(db, tenantId)
+  const provider = portfolioProvider(db, tenantId)
+  const details = await provider.fetchPortfolioDetails(db, tenantId)
   const holdings = toHoldingSnapshots(date, details, config.BASE_CURRENCY)
 
   let performance: PortfolioPerformance | null = null
   try {
-    performance = await fetchPortfolioPerformance(db, tenantId)
+    performance = await provider.fetchPortfolioPerformance(db, tenantId)
   } catch (error) {
     log.warn({ err: error }, 'Ghostfolio performance unavailable; twr will be null')
   }

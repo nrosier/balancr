@@ -34,12 +34,8 @@ import {
   fetchTransferCrossingData,
   offBudgetTransferLegIds,
 } from '../src/adapters/actual/queries.ts'
-import {
-  fetchAccounts as fetchGhostfolioAccounts,
-  fetchPortfolioDetails,
-} from '../src/adapters/ghostfolio/client.ts'
-import { probeGhostfolio } from '../src/adapters/ghostfolio/probe.ts'
-import { toCents } from '../src/adapters/ghostfolio/types.ts'
+import { portfolioProvider } from '../src/adapters/portfolio/provider.ts'
+import { toCents } from '../src/adapters/portfolio/types.ts'
 import { config } from '../src/config.ts'
 import { db } from '../src/db/index.ts'
 import { getSoleTenantId } from '../src/db/tenant.ts'
@@ -321,7 +317,7 @@ async function reconcileNetWorth(tenantId: string): Promise<void> {
   heading('Reconciliation — net worth')
 
   const date = todayIn(config.TZ)
-  const details = await fetchPortfolioDetails(db, tenantId)
+  const details = await portfolioProvider(db, tenantId).fetchPortfolioDetails(db, tenantId)
   const holdings = toHoldingSnapshots(date, details, config.BASE_CURRENCY)
   // No performance: `twrBp` is not part of any total, and fetching it would make a
   // reconciliation depend on the one endpoint the nightly job already tolerates
@@ -341,7 +337,7 @@ async function reconcileNetWorth(tenantId: string): Promise<void> {
   reconcileFigure('invested', metrics.investedValueCents, summary?.currentValueInBaseCurrency, holdings.length)
   reconcileFigure('broker cash', metrics.cashValueCents, summary?.totalCashInBaseCurrency, holdings.length)
 
-  const accounts = toAccountValues(await fetchGhostfolioAccounts(db, tenantId))
+  const accounts = toAccountValues(await portfolioProvider(db, tenantId).fetchAccounts(db, tenantId))
   const counted = accounts.filter((account) => !account.excluded)
   const countedCents = counted.reduce((sum, account) => sum + account.valueCents, 0)
   const excluded = accounts.filter((account) => account.excluded)
@@ -368,7 +364,7 @@ async function reconcileNetWorth(tenantId: string): Promise<void> {
 
 async function probeGhostfolioSide(tenantId: string): Promise<void> {
   heading('Ghostfolio')
-  const report = await probeGhostfolio(db, tenantId)
+  const report = await portfolioProvider(db, tenantId).probe(db, tenantId)
 
   for (const check of report.checks) {
     if (check.status === 'ok') ok(`${check.path} — ${check.detail}`)

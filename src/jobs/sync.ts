@@ -27,8 +27,8 @@ import {
   offBudgetTransferLegIds,
   type BudgetMonth,
 } from '../adapters/actual/queries.ts'
-import { fetchAccounts as fetchGhostfolioAccounts } from '../adapters/ghostfolio/client.ts'
-import { toCents } from '../adapters/ghostfolio/types.ts'
+import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import { toCents } from '../adapters/portfolio/types.ts'
 import { config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import {
@@ -147,7 +147,7 @@ async function syncAccounts(
 
   const evidence: GhostfolioAccountEvidence[] = []
   try {
-    for (const account of (await fetchGhostfolioAccounts(db, tenantId)).accounts) {
+    for (const account of (await portfolioProvider(db, tenantId).fetchAccounts(db, tenantId)).accounts) {
       const seen: GhostfolioAccountEvidence = {
         externalId: account.id,
         name: account.name,

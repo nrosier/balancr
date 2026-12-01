@@ -18,9 +18,9 @@
  */
 import {
   toCents,
-  type GhostfolioAccounts,
+  type PortfolioAccounts,
   type PortfolioDetails,
-} from '../../adapters/ghostfolio/types.ts'
+} from '../../adapters/portfolio/types.ts'
 
 export interface HoldingSnapshot {
   date: string
@@ -142,7 +142,7 @@ export interface GhostfolioAccountValue {
   excluded: boolean
 }
 
-export function toAccountValues(accounts: GhostfolioAccounts): GhostfolioAccountValue[] {
+export function toAccountValues(accounts: PortfolioAccounts): GhostfolioAccountValue[] {
   return accounts.accounts.map((account) => ({
     externalId: account.id,
     name: account.name,

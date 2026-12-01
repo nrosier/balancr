@@ -35,7 +35,7 @@
  *    schema because Ghostfolio omits it on days it cannot price the portfolio, and a
  *    zero there is a portfolio that vanished for a day.
  */
-import { toCents, type PortfolioPerformance } from '../../adapters/ghostfolio/types.ts'
+import { toCents, type PortfolioPerformance } from '../../adapters/portfolio/types.ts'
 import { endOfMonth, isDate, monthOf } from '../../util/month.ts'
 
 export interface ValuePoint {

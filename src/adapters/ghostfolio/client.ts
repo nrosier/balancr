@@ -32,10 +32,13 @@ import {
   healthSchema,
   performanceSchema,
   portfolioDetailsSchema,
-  type GhostfolioAccounts,
+} from './types.ts'
+import {
+  PortfolioError,
+  type PortfolioAccounts,
   type PortfolioDetails,
   type PortfolioPerformance,
-} from './types.ts'
+} from '../portfolio/types.ts'
 
 const log = logger.child({ module: 'ghostfolio' })
 
@@ -52,13 +55,9 @@ const REQUEST_TIMEOUT_MS = 20_000
  */
 const tokens = new Map<string, string>()
 
-export class GhostfolioError extends Error {
-  constructor(
-    message: string,
-    readonly path: string,
-    readonly status?: number,
-  ) {
-    super(message)
+export class GhostfolioError extends PortfolioError {
+  constructor(message: string, path: string, status?: number) {
+    super(message, path, status)
     this.name = 'GhostfolioError'
   }
 }
@@ -326,7 +325,7 @@ export async function fetchPortfolioPerformance(
  * Ghostfolio, and `account_map.is_source_of_truth` decides which one counts.
  * Without this list there is nothing to map against.
  */
-export async function fetchAccounts(db: Db, tenantId: string): Promise<GhostfolioAccounts> {
+export async function fetchAccounts(db: Db, tenantId: string): Promise<PortfolioAccounts> {
   const path = '/api/v1/account'
   return parse(path, accountsSchema, await request(db, tenantId, path))
 }

@@ -14,23 +14,9 @@
  *    adds fields does not take Balancr down.
  *  - **Numbers are validated, not coerced.** Ghostfolio returns money as
  *    floating-point base-currency units; we convert to integer cents at the
- *    edge (`toCents`) and never let a float into the database.
+ *    edge (`toCents`, in `../portfolio/types.ts`) and never let a float into the database.
  */
 import { z } from 'zod'
-
-/**
- * Ghostfolio sends floats. One rounding at the boundary, then integers for ever.
- * Not `Math.trunc`: truncating 12.99999999 to 12 would quietly lose a cent on
- * every holding.
- */
-export function toCents(amount: number): number {
-  return Math.round(amount * 100)
-}
-
-/** Percentages arrive as fractions (0.0734); we store basis points. */
-export function toBp(fraction: number): number {
-  return Math.round(fraction * 10_000)
-}
 
 export const healthSchema = z.object({ status: z.string().optional() }).loose()
 
@@ -291,6 +277,11 @@ export const accountsSchema = z
   .loose()
 
 export type GhostfolioHolding = z.infer<typeof holdingSchema>
-export type PortfolioDetails = z.infer<typeof portfolioDetailsSchema>
-export type PortfolioPerformance = z.infer<typeof performanceSchema>
+/**
+ * The raw parsed shapes. The normalized, Balancr-owned equivalents live in
+ * `../portfolio/types.ts`; `test/unit/portfolio-provider.test.ts` pins that the two
+ * stay identical.
+ */
+export type GhostfolioPortfolioDetails = z.infer<typeof portfolioDetailsSchema>
+export type GhostfolioPortfolioPerformance = z.infer<typeof performanceSchema>
 export type GhostfolioAccounts = z.infer<typeof accountsSchema>
