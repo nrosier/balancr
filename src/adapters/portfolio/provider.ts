@@ -14,10 +14,10 @@ import type {
   ProbeReport,
 } from './types.ts'
 
-export type PortfolioSource = 'ghostfolio'
+export type PortfolioSource = 'ghostfolio' | 'wealthfolio'
 
 export function isPortfolioSource(value: unknown): value is PortfolioSource {
-  return value === 'ghostfolio'
+  return value === 'ghostfolio' || value === 'wealthfolio'
 }
 
 export interface PortfolioProvider {

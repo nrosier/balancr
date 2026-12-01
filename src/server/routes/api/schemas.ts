@@ -1489,7 +1489,7 @@ export const promptSchema = z.object({
  */
 export const accountSettingSchema = z.object({
   id: z.string(),
-  source: z.enum(['actual', 'ghostfolio']),
+  source: z.enum(['actual', 'ghostfolio', 'wealthfolio']),
   name: z.string(),
   kind: z.enum(['checking', 'savings', 'credit', 'investment', 'cash', 'other']),
   includeInNetWorth: z.boolean(),

@@ -121,7 +121,7 @@ describe('integrationAvailability', () => {
     const db = freshDb()
     const tenantId = getSoleTenantId(db)
     insertRow(db, tenantId, {})
-    expect(integrationAvailability(db, tenantId)).toEqual({ actual: false, ghostfolio: false, ai: false })
+    expect(integrationAvailability(db, tenantId)).toEqual({ actual: false, ghostfolio: false, portfolioProvider: 'none', portfolio: false, ai: false })
   })
 
   it('reports actual available once its three fields are all set, independent of ghostfolio', () => {
@@ -218,7 +218,7 @@ describe('integrationAvailability', () => {
     // false positive here rather than a false negative.
     insertRow(db, tenantB, {})
 
-    expect(integrationAvailability(db, tenantA)).toEqual({ actual: true, ghostfolio: false, ai: true })
-    expect(integrationAvailability(db, tenantB)).toEqual({ actual: false, ghostfolio: false, ai: false })
+    expect(integrationAvailability(db, tenantA)).toEqual({ actual: true, ghostfolio: false, portfolioProvider: 'none', portfolio: false, ai: true })
+    expect(integrationAvailability(db, tenantB)).toEqual({ actual: false, ghostfolio: false, portfolioProvider: 'none', portfolio: false, ai: false })
   })
 })
