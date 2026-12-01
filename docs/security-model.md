@@ -179,12 +179,14 @@ for that trust assumption spelled out.
 
 The Wealthfolio adapter (`src/adapters/wealthfolio/`) reads over MCP with a
 personal access token, which it sends as an `Authorization: Bearer` header on
-**every** request to the configured URL. Over plain `http://` that header, and
-so the token, crosses the network in clear text; use `https://` unless the
-whole path is a network you control. Create the token with an expiry and the
-read-only scope preset: the adapter only ever calls eight read tools, and its
-probe refuses to read from a token that can use a tool not marked read-only,
-but the token's scopes are the one thing it cannot enforce. The URL is trusted
+**every `/mcp` request** to the configured URL (the health check sends no
+token). Over plain `http://` that header, and so the token, crosses the network
+in clear text; use `https://` unless the whole path is a network you control.
+Create the token with an expiry and as a read-only token (Wealthfolio's read
+scopes): the adapter only ever calls eight read tools, and its probe reports
+`shape-mismatch` for a token whose tool list includes a tool not marked
+read-only (the sync is intended to stop on that once the jobs are wired), but
+the token's scopes are the one thing it cannot enforce. The URL is trusted
 under the same decision as Actual and Ghostfolio above. The adapter does not
 follow redirects (a `Location` never receives the token), reads at most 4 MiB
 of any reply and stops the download at that point, and keeps the token and URL
