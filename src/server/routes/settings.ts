@@ -68,7 +68,7 @@ import {
   dismissMirror,
   groupAccounts,
   loadAccountMap,
-  PartAsTruthError,
+  PartWithActualGroupError,
   setSourceOfTruth,
   unlinkGroup,
   updateAccountMap,
@@ -898,16 +898,16 @@ function validCapabilityProbe(text: string): boolean {
 // ---------------------------------------------------------------------------
 
 /**
- * Maps the refusal of a Wealthfolio part as the truth beside an Actual row to a 400 (#657).
- * The message is fixed text: no id, name or amount reaches the response.
+ * Maps the refusal of a group mixing a Wealthfolio part with an Actual row to a 400
+ * (#657, O1). The message is fixed text: no id, name or amount reaches the response.
  */
 function refusedAsBadRequest<T>(run: () => T): T {
   try {
     return run()
   } catch (error) {
-    if (error instanceof PartAsTruthError) {
+    if (error instanceof PartWithActualGroupError) {
       throw badRequest(
-        'A Wealthfolio account part cannot be the counted account in a group with an Actual account. Pick the Actual account as the source of truth.',
+        'A Wealthfolio account cannot be grouped with an Actual account. Link the Actual account to the Wealthfolio account instead.',
       )
     }
     throw error

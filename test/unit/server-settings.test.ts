@@ -1404,7 +1404,7 @@ describe('the account mapping', () => {
     expect(res.statusCode).toBe(400)
   })
 
-  it('answers 400, not 500, when a grouping makes a Wealthfolio part the truth beside an Actual row', async () => {
+  it('answers 400, not 500, to any grouping of a Wealthfolio part with an Actual row (O1)', async () => {
     syncAccountMap(ctx.db, tenantId, [
       { source: 'actual', externalId: 'a-wf', name: 'Synthetic broker', offBudget: true },
       { source: 'wealthfolio', externalId: 'w-wf#cash', name: 'Synthetic broker' },
@@ -1421,15 +1421,17 @@ describe('the account mapping', () => {
     expect(grouped.body).not.toContain(part.id)
     expect(grouped.body).not.toContain('w-wf')
     expect(grouped.body).not.toMatch(/\d{4,}/)
+    // The fixed text points to the link.
+    expect(grouped.json<{ error: { message: string } }>().error.message).toMatch(/Link the Actual account/)
 
-    // The route that moves the truth inside an existing group answers the same way.
-    await post('/api/settings/accounts/group', {
+    // The Actual row as the truth is refused the same way: the link is the answer.
+    const actualTruth = await post('/api/settings/accounts/group', {
       accountMapIds: [actualRow.id, part.id],
       sourceOfTruthId: actualRow.id,
     })
-    const moved = await post(`/api/settings/accounts/${part.id}/source-of-truth`)
-    expect(moved.statusCode).toBe(400)
-    expect(moved.body).not.toContain(part.id)
+    expect(actualTruth.statusCode).toBe(400)
+    expect(actualTruth.body).not.toContain(actualRow.id)
+    expect(loadAccountMap(ctx.db, tenantId).every((row) => row.dedupeGroup === null)).toBe(true)
   })
 
   it('refuses a group of one', async () => {
