@@ -13,7 +13,7 @@
  * what it counted.
  */
 import { fetchAccountBalances, fetchAccounts as fetchActualAccounts } from '../adapters/actual/queries.ts'
-import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import { selectPortfolioProvider } from '../adapters/portfolio/provider.ts'
 import { config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import {
@@ -23,6 +23,7 @@ import {
 } from '../domain/aggregate/accounts.ts'
 import { computeNetWorth, type AccountValue } from '../domain/aggregate/networth.ts'
 import { persistNetWorth } from '../domain/aggregate/networth-store.ts'
+import { toWealthfolioPartValues } from '../domain/portfolio/parts.ts'
 import { toAccountValues } from '../domain/portfolio/snapshot.ts'
 import type { Logger } from '../logger.ts'
 import { dateIn } from '../util/month.ts'
@@ -116,20 +117,53 @@ export async function collectAccountValues(
   asOf: Date,
   log: Logger,
 ): Promise<AccountValue[]> {
+  return (await collectAccountValuesChecked(db, tenantId, asOf, log)).values
+}
+
+/** Whether a mapped row can contribute to net worth, judged from the mapping alone. */
+function counts(row: AccountMapRow): boolean {
+  return row.includeInNetWorth && (row.dedupeGroup === null || row.isSourceOfTruth)
+}
+
+/**
+ * `collectAccountValues`, plus whether the portfolio read failed or matched nothing.
+ *
+ * The nightly pass needs both flags: a failed read, and a read whose accounts match none
+ * of the counted rows, both look like "no portfolio accounts" in the values, and writing
+ * that would delete the day's existing portfolio rows (#657, Q2 and the empty-match rule).
+ */
+export async function collectAccountValuesChecked(
+  db: Db,
+  tenantId: string,
+  asOf: Date,
+  log: Logger,
+): Promise<{ values: AccountValue[]; portfolioFailed: boolean; portfolioUnmatched: boolean }> {
   const rows = loadAccountMap(db, tenantId)
   const values: AccountValue[] = []
 
   values.push(...(await actualValuesAt(db, tenantId, await actualScope(db, tenantId, rows), asOf)))
 
-  const ghostfolioRows = accountMapBySource(rows, 'ghostfolio')
-  if (ghostfolioRows.size > 0) {
+  // A tenant on 'none' has no tracker, so only Actual is valued.
+  const provider = selectPortfolioProvider(db, tenantId)
+  let portfolioFailed = false
+  let portfolioUnmatched = false
+  const portfolioRows =
+    provider === null ? new Map<string, AccountMapRow>() : accountMapBySource(rows, provider.source)
+  const countedRows = [...portfolioRows.values()].filter(counts)
+  const before = values.length
+  if (provider !== null && portfolioRows.size > 0) {
     try {
-      for (const account of toAccountValues(await portfolioProvider(db, tenantId).fetchAccounts(db, tenantId))) {
-        const row = ghostfolioRows.get(account.externalId)
+      const accounts = await provider.fetchAccounts(db, tenantId)
+      // Wealthfolio: one account is two rows, holdings (invested) and cash (liquid). The
+      // Ghostfolio path below stays one row per account and is unchanged.
+      const read =
+        provider.source === 'wealthfolio' ? toWealthfolioPartValues(accounts) : toAccountValues(accounts)
+      for (const account of read) {
+        const row = portfolioRows.get(account.externalId)
         if (!row) continue
         values.push({
           accountMapId: row.id,
-          source: 'ghostfolio',
+          source: provider.source,
           externalId: row.externalId,
           name: row.name,
           kind: row.kind,
@@ -142,20 +176,40 @@ export async function collectAccountValues(
           isSourceOfTruth: row.isSourceOfTruth,
         })
       }
+      const matched = new Set(values.slice(before).map((value) => value.accountMapId))
+      portfolioUnmatched = countedRows.length > 0 && !countedRows.some((row) => matched.has(row.id))
     } catch (error) {
+      portfolioFailed = true
       log.warn(
-        { err: error },
-        'Ghostfolio accounts unavailable; this snapshot covers Actual only',
+        { err: error, source: provider.source },
+        'portfolio accounts unavailable; this snapshot covers Actual only',
       )
     }
   }
 
-  return values
+  return { values, portfolioFailed, portfolioUnmatched }
 }
 
 async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
   const date = dateIn(now, config.TZ)
-  const values = await collectAccountValues(db, tenantId, now, log)
+  const { values, portfolioFailed, portfolioUnmatched } = await collectAccountValuesChecked(
+    db,
+    tenantId,
+    now,
+    log,
+  )
+  if (portfolioFailed) {
+    // Writing an Actual-only day would delete that day's portfolio rows, and an outage
+    // must not draw a cliff on the chart: skip the date and keep what is stored (#657, Q2).
+    log.warn('net worth not written: the portfolio read failed, stored rows are kept')
+    return { date, skipped: 'portfolio-read-failed' }
+  }
+  if (portfolioUnmatched) {
+    // The same cliff by another route: the tracker answered, but with no account any
+    // counted row knows, so the day would be written as Actual only (#657, empty match).
+    log.warn('net worth not written: the portfolio read matched no counted account, stored rows are kept')
+    return { date, skipped: 'portfolio-read-unmatched' }
+  }
   const result = computeNetWorth(date, values)
   const stored = persistNetWorth(db, tenantId, result)
 

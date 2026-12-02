@@ -32,7 +32,11 @@ import {
   monthlyTotals as monthlyTotalsTable,
   tagMeta as tagMetaTable,
   tagMonthlyFacts as tagMonthlyFactsTable,
+  tenantIntegrations,
 } from '../../src/db/schema.ts'
+import type { PortfolioAccounts } from '../../src/adapters/portfolio/types.ts'
+import { importEnvIntegrationsOnce } from '../../src/db/tenant-integrations.ts'
+import { loadAccountMap } from '../../src/domain/aggregate/accounts.ts'
 import { runJob, type JobStep } from '../../src/jobs/runner.ts'
 import { syncJob } from '../../src/jobs/sync.ts'
 import { budgetMonth } from '../fixtures/budget.ts'
@@ -47,6 +51,9 @@ const gave = {
   byMonth: new Map(MONTHS.map((month) => [month, budgetMonth(month, [{ id: 'c1', spent: 1_000 }])])),
   /** Set by the #591/D4 test to make the compute step's last write throw. */
   failMismatches: false,
+  ghostfolioAccounts: [] as PortfolioAccounts['accounts'],
+  wealthfolioAccounts: [] as PortfolioAccounts['accounts'],
+  portfolioCalls: [] as string[],
 }
 
 vi.mock('../../src/adapters/actual/client.ts', async (importOriginal) => ({
@@ -85,7 +92,18 @@ vi.mock('../../src/adapters/actual/queries.ts', async (importOriginal) => ({
 
 vi.mock('../../src/adapters/ghostfolio/client.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/adapters/ghostfolio/client.ts')>()),
-  fetchAccounts: () => Promise.resolve({ accounts: [] }),
+  fetchAccounts: () => {
+    gave.portfolioCalls.push('ghostfolio:accounts')
+    return Promise.resolve({ accounts: gave.ghostfolioAccounts })
+  },
+}))
+
+vi.mock('../../src/adapters/wealthfolio/read.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/adapters/wealthfolio/read.ts')>()),
+  fetchAccounts: () => {
+    gave.portfolioCalls.push('wealthfolio:accounts')
+    return Promise.resolve({ accounts: gave.wealthfolioAccounts })
+  },
 }))
 
 let db: Db
@@ -96,9 +114,27 @@ beforeEach(() => {
   applyMigrations(ctx.db as never)
   db = ctx.db
   TENANT_ID = getSoleTenantId(db)
+  // The selector reads this row; the test env's Ghostfolio credentials make it 'ghostfolio'.
+  importEnvIntegrationsOnce(db)
   gave.months = [...MONTHS]
   gave.failMismatches = false
+  gave.ghostfolioAccounts = []
+  gave.wealthfolioAccounts = []
+  gave.portfolioCalls = []
 })
+
+function choose(choice: 'ghostfolio' | 'wealthfolio' | 'none'): void {
+  db.update(tenantIntegrations)
+    .set({ portfolioProvider: choice })
+    .where(eq(tenantIntegrations.tenantId, TENANT_ID))
+    .run()
+}
+
+/** `account_map` rows as `[source, externalId, kind]`, sorted. */
+const mapped = (): [string, string, string][] =>
+  loadAccountMap(db, TENANT_ID)
+    .map((row): [string, string, string] => [row.source, row.externalId, row.kind])
+    .sort((a, b) => `${a[0]}:${a[1]}`.localeCompare(`${b[0]}:${b[1]}`))
 
 const steps = (): JobStep[] => {
   const row = db
@@ -128,6 +164,37 @@ describe('a real sync run', () => {
     expect(
       db.select().from(tagMonthlyFactsTable).where(eq(tagMonthlyFactsTable.tenantId, TENANT_ID)).all(),
     ).toMatchObject([{ tagId: 'tag1', month: '2020-01', netCents: -1_000, txnCount: 1 }])
+  })
+
+  it('maps a Wealthfolio account as a holdings row and a cash row (#657)', async () => {
+    choose('wealthfolio')
+    gave.wealthfolioAccounts = [
+      { id: 'w1', name: 'Broker', currency: 'EUR', balance: 10, balanceInBaseCurrency: 10, valueInBaseCurrency: 50 },
+    ]
+
+    await runJob(db, syncJob, TENANT_ID)
+
+    expect(gave.portfolioCalls).toEqual(['wealthfolio:accounts'])
+    expect(mapped()).toEqual([
+      ['wealthfolio', 'w1#cash', 'cash'],
+      ['wealthfolio', 'w1#holdings', 'investment'],
+    ])
+    expect(loadAccountMap(db, TENANT_ID).map((row) => row.name)).toEqual(['Broker', 'Broker'])
+  })
+
+  it("leaves a Ghostfolio tenant's sightings as they were: one row per account", async () => {
+    gave.ghostfolioAccounts = [
+      { id: 'g1', name: 'Bolero', currency: 'EUR', balance: 10, balanceInBaseCurrency: 10, valueInBaseCurrency: 50, activitiesCount: 3 },
+      { id: 'g2', name: 'Savings', currency: 'EUR', balance: 20, balanceInBaseCurrency: 20, valueInBaseCurrency: 20, activitiesCount: 0 },
+    ]
+
+    await runJob(db, syncJob, TENANT_ID)
+
+    expect(gave.portfolioCalls).toEqual(['ghostfolio:accounts'])
+    expect(mapped()).toEqual([
+      ['ghostfolio', 'g1', 'investment'],
+      ['ghostfolio', 'g2', 'cash'],
+    ])
   })
 
   it('rolls back facts, category meta, and month totals together when the compute step fails partway (#591/D4)', async () => {

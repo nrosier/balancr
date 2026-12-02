@@ -26,7 +26,7 @@ import type { Db } from '../db/index.ts'
 import { upstreamProbes } from '../db/schema.ts'
 
 /** The sources that get a row. Actual is absent on purpose — see the table's comment. */
-export const PROBE_SOURCES = ['ghostfolio'] as const
+export const PROBE_SOURCES = ['ghostfolio', 'wealthfolio'] as const
 export type ProbeSource = (typeof PROBE_SOURCES)[number]
 
 export const probeStatuses = ['ok', 'unreachable', 'shape-mismatch'] as const

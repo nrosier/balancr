@@ -68,6 +68,7 @@ import {
   dismissMirror,
   groupAccounts,
   loadAccountMap,
+  PartAsTruthError,
   setSourceOfTruth,
   unlinkGroup,
   updateAccountMap,
@@ -895,6 +896,23 @@ function validCapabilityProbe(text: string): boolean {
 // ---------------------------------------------------------------------------
 //  Reading
 // ---------------------------------------------------------------------------
+
+/**
+ * Maps the refusal of a Wealthfolio part as the truth beside an Actual row to a 400 (#657).
+ * The message is fixed text: no id, name or amount reaches the response.
+ */
+function refusedAsBadRequest<T>(run: () => T): T {
+  try {
+    return run()
+  } catch (error) {
+    if (error instanceof PartAsTruthError) {
+      throw badRequest(
+        'A Wealthfolio account part cannot be the counted account in a group with an Actual account. Pick the Actual account as the source of truth.',
+      )
+    }
+    throw error
+  }
+}
 
 const toAccountSetting = (row: AccountMapRow, netWorthExclusionReason: ExclusionReason | null): AccountSetting =>
   accountSettingSchema.parse({
@@ -2853,7 +2871,7 @@ export function registerSettingsRoutes(app: FastifyInstance, db: Db): void {
     const before = loadAccountMap(db, user.tenantId).find((row) => row.id === id)
     if (before === undefined) throw notFound('No such account.')
 
-    const after = setSourceOfTruth(db, user.tenantId, id)
+    const after = refusedAsBadRequest(() => setSourceOfTruth(db, user.tenantId, id))
     if (after === null) throw notFound('No such account.')
 
     recordAudit(db, {
@@ -2879,7 +2897,9 @@ export function registerSettingsRoutes(app: FastifyInstance, db: Db): void {
     const missing = accountMapIds.filter((id) => !known.has(id))
     if (missing.length > 0) throw notFound('No such account.')
 
-    const group = groupAccounts(db, user.tenantId, accountMapIds, sourceOfTruthId)
+    const group = refusedAsBadRequest(() =>
+      groupAccounts(db, user.tenantId, accountMapIds, sourceOfTruthId),
+    )
 
     for (const id of accountMapIds) {
       const before = rows.find((row) => row.id === id)

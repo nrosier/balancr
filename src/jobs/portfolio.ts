@@ -9,7 +9,7 @@
  * `twrBp` is one field on a page whose holdings and total are the point, so
  * losing the return figure must not lose the snapshot too.
  */
-import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import { selectPortfolioProvider } from '../adapters/portfolio/provider.ts'
 import type { PortfolioPerformance } from '../adapters/portfolio/types.ts'
 import { config } from '../config.ts'
 import { computePortfolioMetrics } from '../domain/portfolio/metrics.ts'
@@ -24,7 +24,9 @@ import type { Job, JobContext, JobDetail } from './runner.ts'
 async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
   const date = dateIn(now, config.TZ)
 
-  const provider = portfolioProvider(db, tenantId)
+  const provider = selectPortfolioProvider(db, tenantId)
+  // A tenant on 'none' has no tracker: nothing to read, nothing to write.
+  if (provider === null) return { portfolioProvider: 'none' }
   const details = await provider.fetchPortfolioDetails(db, tenantId)
   const holdings = toHoldingSnapshots(date, details, config.BASE_CURRENCY)
 

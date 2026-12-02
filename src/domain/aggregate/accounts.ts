@@ -12,6 +12,8 @@
  * New rows get a defensive default rather than a guess:
  *
  *  - **Ghostfolio** accounts are `investment` — that is what Ghostfolio is for.
+ *  - **Wealthfolio** accounts are two rows each (#657): `<id>#holdings` is
+ *    `investment` and `<id>#cash` is `cash`. See `domain/portfolio/parts.ts`.
  *  - **On-budget Actual** accounts are `checking`. Actual has no account-type
  *    field to read, but an on-budget account is one the bills are paid from, and
  *    every plausible answer (checking, savings, cash) is liquid either way.
@@ -26,6 +28,7 @@ import { accountMap } from '../../db/schema.ts'
 import type { AccountKind } from '../../db/schema.ts'
 import type { PortfolioSource } from '../../adapters/portfolio/provider.ts'
 import type { Transaction } from '../audit.ts'
+import { parsePartExternalId, partKind } from '../portfolio/parts.ts'
 
 export type AccountSource = 'actual' | PortfolioSource
 
@@ -68,6 +71,12 @@ export function defaultKind(sighting: AccountSighting): AccountKind {
     // mislabelled row, while one wrongly called cash is a candidate for being
     // grouped away as a duplicate — and money missing from net worth has no symptom.
     return sighting.holdsInvestments === false ? 'cash' : 'investment'
+  }
+  if (sighting.source === 'wealthfolio') {
+    // One Wealthfolio account is two rows: holdings are invested, cash is liquid (#657).
+    // A bare id is not a part; `investment` is the same defensive answer as above.
+    const parsed = parsePartExternalId(sighting.externalId)
+    return parsed === null ? 'investment' : partKind(parsed.part)
   }
   return sighting.offBudget ? 'other' : 'checking'
 }
@@ -325,6 +334,32 @@ export function dedupeCandidates(
   return candidates.sort((a, b) => a.ghostfolio.name.localeCompare(b.ghostfolio.name))
 }
 
+/**
+ * Refuses a Wealthfolio part as the truth of any group that also holds an Actual row.
+ *
+ * A part is only half of a Wealthfolio account, while the Actual row beside it is
+ * typically the whole-account mirror. Counting the part drops the other half, or, with
+ * a cash-only Actual twin, counts the wrong amount: net worth moves with no symptom
+ * (#657, decision F1). So a Wealthfolio part never counts in a group with an Actual
+ * row, whether one part or both are present. Accepted cost: a genuine cash-only twin
+ * can no longer be grouped with a Wealthfolio part as the truth; the owner tracks that
+ * case differently. A Wealthfolio part may still be grouped with another Wealthfolio
+ * part, and Ghostfolio groups are unaffected.
+ */
+export class PartAsTruthError extends Error {
+  constructor() {
+    super('a Wealthfolio account part cannot be the source of truth in a group with an Actual account')
+    this.name = 'PartAsTruthError'
+  }
+}
+
+function refusePartAsTruth(members: readonly AccountMapRow[], sourceOfTruthId: string): void {
+  const truth = members.find((row) => row.id === sourceOfTruthId)
+  if (truth === undefined || truth.source !== 'wealthfolio') return
+  if (!members.some((row) => row.source === 'actual')) return
+  throw new PartAsTruthError()
+}
+
 /** Marks rows as belonging to one group, with `sourceOfTruthId` the one that counts. */
 export function setDedupeGroup(
   db: Db,
@@ -341,6 +376,12 @@ export function setDedupeGroup(
     )
   }
   db.transaction((tx) => {
+    const members = tx
+      .select()
+      .from(accountMap)
+      .where(and(inArray(accountMap.id, [...accountMapIds]), eq(accountMap.tenantId, tenantId)))
+      .all()
+    refusePartAsTruth(members, sourceOfTruthId)
     tx.update(accountMap)
       .set({ dedupeGroup: group, isSourceOfTruth: false })
       .where(and(inArray(accountMap.id, [...accountMapIds]), eq(accountMap.tenantId, tenantId)))
@@ -611,8 +652,10 @@ export function deriveMirrors(rows: readonly AccountMapRow[]): DerivedMirror[] {
     // portfolio, and the Actual account with the same name is a different question
     // — the one #131 is about, where the balances agree because both are synced.
     if (row.source === 'ghostfolio' && row.kind !== 'cash') continue
-    // Wealthfolio rows are never mirror-matched yet: the rule for them is PR-5's call
-    // (#657), and skipping keeps the Ghostfolio pairing exactly as it was.
+    // Wealthfolio rows are never mirror-matched, permanently (#657). One Wealthfolio
+    // account is two rows, and its Actual twin mirrors the whole account: pairing the
+    // cash part with it would leave the holdings part counting as well, a double count.
+    // Grouping a Wealthfolio account is a person's call, through `setDedupeGroup`.
     if (row.source === 'wealthfolio') continue
     const key = normaliseAccountName(row.name)
     if (key === '') continue
@@ -711,6 +754,7 @@ export function setSourceOfTruth(db: Db, tenantId: string, id: string): AccountM
         .from(accountMap)
         .where(and(eq(accountMap.dedupeGroup, row.dedupeGroup), eq(accountMap.tenantId, tenantId)))
         .all()
+      refusePartAsTruth(group, id)
       tx.update(accountMap)
         .set({ isSourceOfTruth: false })
         .where(and(eq(accountMap.dedupeGroup, row.dedupeGroup), eq(accountMap.tenantId, tenantId)))
