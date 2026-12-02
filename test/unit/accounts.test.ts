@@ -61,6 +61,13 @@ const ghostfolio = (id: string, name: string, holdsInvestments?: boolean): Accou
 /** A Ghostfolio account the classifier read as a mirror of a bank balance. */
 const mirror = (id: string, name: string): AccountSighting => ghostfolio(id, name, false)
 
+/** A Wealthfolio account part, as the sync emits it (#657). */
+const wealthfolio = (externalId: string, name: string): AccountSighting => ({
+  source: 'wealthfolio',
+  externalId,
+  name,
+})
+
 const rows = () => loadAccountMap(ctx.db, TENANT_ID).sort((a, b) => a.externalId.localeCompare(b.externalId))
 
 describe('defaultKind', () => {
@@ -76,6 +83,11 @@ describe('defaultKind', () => {
     // As likely to be a mortgage as a broker. `other` counts toward the total
     // without pretending to be part of the emergency fund.
     expect(defaultKind(actual('a2', 'Beleggingen', true))).toBe('other')
+  })
+
+  it('calls a Wealthfolio holdings part an investment and its cash part cash (#657)', () => {
+    expect(defaultKind(wealthfolio('w1#holdings', 'Broker'))).toBe('investment')
+    expect(defaultKind(wealthfolio('w1#cash', 'Broker'))).toBe('cash')
   })
 })
 
@@ -240,6 +252,22 @@ describe('dedupeCandidates', () => {
     expect(candidates[0]!.actual.externalId).toBe('a1')
     // Strongest first, so the panel's sentence reads best evidence first.
     expect(candidates[0]!.signals).toEqual(['name', 'balance', 'currency'])
+  })
+
+  it('never proposes a Wealthfolio row, whatever matches (#657)', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [
+      actual('a1', 'Broker'),
+      wealthfolio('w1#cash', 'Broker'),
+      wealthfolio('w1#holdings', 'Broker'),
+    ])
+
+    expect(
+      dedupeCandidates(loadAccountMap(ctx.db, TENANT_ID), [
+        balance('a1', 50_000),
+        balance('w1#cash', 50_000),
+        balance('w1#holdings', 50_000),
+      ]),
+    ).toEqual([])
   })
 
   it('offers the on-budget current account, which the old filter excluded', () => {
@@ -468,6 +496,55 @@ describe('setDedupeGroup', () => {
       /not among the accounts being grouped/,
     )
     expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
+  })
+
+  describe('both parts of one Wealthfolio account (#657)', () => {
+    const seed = () => {
+      syncAccountMap(ctx.db, TENANT_ID, [
+        actual('a1', 'Broker', true),
+        wealthfolio('w1#cash', 'Broker'),
+        wealthfolio('w1#holdings', 'Broker'),
+      ])
+      const [a1, cash, holdings] = rows()
+      return { a1: a1!.id, cash: cash!.id, holdings: holdings!.id }
+    }
+
+    it.each(['cash', 'holdings'] as const)('refuses the %s part as the truth', (part) => {
+      const ids = seed()
+      expect(() =>
+        setDedupeGroup(ctx.db, TENANT_ID, 'broker', [ids.a1, ids.cash, ids.holdings], ids[part]),
+      ).toThrow(/both parts of one Wealthfolio account/)
+      expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
+    })
+
+    it('accepts the whole-account Actual mirror as the truth', () => {
+      const ids = seed()
+      setDedupeGroup(ctx.db, TENANT_ID, 'broker', [ids.a1, ids.cash, ids.holdings], ids.a1)
+      expect(rows().map((row) => [row.externalId, row.isSourceOfTruth])).toEqual([
+        ['a1', true],
+        ['w1#cash', false],
+        ['w1#holdings', false],
+      ])
+    })
+
+    it('accepts one part grouped alone with its Actual twin', () => {
+      const ids = seed()
+      setDedupeGroup(ctx.db, TENANT_ID, 'cash', [ids.a1, ids.cash], ids.cash)
+      expect(rows().find((row) => row.id === ids.cash)?.isSourceOfTruth).toBe(true)
+    })
+
+    it('refuses moving the truth onto a part once both parts are grouped', () => {
+      const ids = seed()
+      setDedupeGroup(ctx.db, TENANT_ID, 'broker', [ids.a1, ids.cash, ids.holdings], ids.a1)
+      expect(() => setSourceOfTruth(ctx.db, TENANT_ID, ids.holdings)).toThrow(
+        /both parts of one Wealthfolio account/,
+      )
+      expect(rows().map((row) => [row.externalId, row.isSourceOfTruth])).toEqual([
+        ['a1', true],
+        ['w1#cash', false],
+        ['w1#holdings', false],
+      ])
+    })
   })
 })
 
@@ -919,6 +996,18 @@ describe('deriveMirrors', () => {
   it('skips rows that are already grouped, however they got that way', () => {
     syncAccountMap(ctx.db, TENANT_ID, [actual('a1', 'Argenta'), mirror('g1', 'Argenta')])
     setDedupeGroup(ctx.db, TENANT_ID, 'grp', [idOf('a1')], idOf('a1'))
+
+    expect(derive()).toEqual([])
+  })
+
+  it('never pairs a Wealthfolio part, even a cash part with an exact twin (#657)', () => {
+    // An automatic Actual pair would group the cash part with the whole-account
+    // Actual mirror while the holdings part kept counting: a double count.
+    syncAccountMap(ctx.db, TENANT_ID, [
+      actual('a1', 'Broker'),
+      wealthfolio('w1#cash', 'Broker'),
+      wealthfolio('w1#holdings', 'Broker'),
+    ])
 
     expect(derive()).toEqual([])
   })

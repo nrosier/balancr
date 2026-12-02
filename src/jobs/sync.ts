@@ -27,7 +27,11 @@ import {
   offBudgetTransferLegIds,
   type BudgetMonth,
 } from '../adapters/actual/queries.ts'
-import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import {
+  portfolioProvider,
+  selectPortfolioProvider,
+  type PortfolioProvider,
+} from '../adapters/portfolio/provider.ts'
 import { toCents } from '../adapters/portfolio/types.ts'
 import { config } from '../config.ts'
 import type { Db } from '../db/index.ts'
@@ -53,6 +57,7 @@ import { persistMismatches, persistMonthTotals } from '../domain/aggregate/month
 import { loadParams } from '../domain/aggregate/params.ts'
 import { aggregateSpend } from '../domain/aggregate/spend.ts'
 import { persistTagFacts, syncTagMeta } from '../domain/aggregate/tags.ts'
+import { ACCOUNT_PARTS, partExternalId } from '../domain/portfolio/parts.ts'
 import type { Logger } from '../logger.ts'
 import {
   addMonths,
@@ -145,6 +150,21 @@ async function syncAccounts(
     closed: account.closed,
   }))
 
+  const selected = selectPortfolioProvider(db, tenantId)
+  if (selected?.source === 'wealthfolio') {
+    sightings.push(...(await wealthfolioSightings(selected, db, tenantId, log)))
+    const result = syncAccountMap(db, tenantId, sightings)
+    // No Ghostfolio evidence and no derived mirror: a part's kind comes from its id at
+    // insert, and Wealthfolio rows are never mirror-matched (see `deriveMirrors`).
+    return {
+      created: result.created,
+      renamed: result.renamed,
+      missing: result.missing.length,
+      reclassified: 0,
+      mirrored: 0,
+    }
+  }
+
   const evidence: GhostfolioAccountEvidence[] = []
   try {
     for (const account of (await portfolioProvider(db, tenantId).fetchAccounts(db, tenantId)).accounts) {
@@ -180,6 +200,33 @@ async function syncAccounts(
     renamed: result.renamed,
     missing: result.missing.length,
     ...classified,
+  }
+}
+
+/**
+ * Two sightings per Wealthfolio account, `<id>#holdings` and `<id>#cash` (#657).
+ *
+ * Holdings count as invested and cash as liquid, so one account is two rows; the kind
+ * of each follows from its id (`defaultKind`). A failed read is logged and yields no
+ * sightings, which keeps the existing rows, as the Ghostfolio path does.
+ */
+async function wealthfolioSightings(
+  provider: PortfolioProvider,
+  db: Db,
+  tenantId: string,
+  log: Logger,
+): Promise<AccountSighting[]> {
+  try {
+    return (await provider.fetchAccounts(db, tenantId)).accounts.flatMap((account) =>
+      ACCOUNT_PARTS.map((part) => ({
+        source: 'wealthfolio' as const,
+        externalId: partExternalId(account.id, part),
+        name: account.name,
+      })),
+    )
+  } catch (error) {
+    log.warn({ err: error }, 'Wealthfolio accounts unavailable; the existing mapping for them is kept')
+    return []
   }
 }
 
