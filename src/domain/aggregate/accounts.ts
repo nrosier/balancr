@@ -335,31 +335,24 @@ export function dedupeCandidates(
 }
 
 /**
- * Refuses a Wealthfolio part as the truth of a group holding both parts of its account.
+ * Refuses a Wealthfolio part as the truth of any group that also holds an Actual row.
  *
- * Both parts in one group means the group stands for the whole account (typically with
- * its whole-account Actual mirror). A part as the truth would then count only half of
- * that account's money and drop the other half: net worth too low, with no symptom. So
- * such a group needs a whole-account row, in practice Actual, as its truth (#657).
- * Grouping one part on its own with a twin is unaffected.
+ * A part is only half of a Wealthfolio account, while the Actual row beside it is
+ * typically the whole-account mirror. Counting the part drops the other half, or, with
+ * a cash-only Actual twin, counts the wrong amount: net worth moves with no symptom
+ * (#657, decision F1). So a Wealthfolio part never counts in a group with an Actual
+ * row, whether one part or both are present. Accepted cost: a genuine cash-only twin
+ * can no longer be grouped with a Wealthfolio part as the truth; the owner tracks that
+ * case differently. A Wealthfolio part may still be grouped with another Wealthfolio
+ * part, and Ghostfolio groups are unaffected.
  */
 function refusePartAsTruth(members: readonly AccountMapRow[], sourceOfTruthId: string): void {
   const truth = members.find((row) => row.id === sourceOfTruthId)
   if (truth === undefined || truth.source !== 'wealthfolio') return
-  const parsed = parsePartExternalId(truth.externalId)
-  if (parsed === null) return
-  const parts = new Set(
-    members.flatMap((row) => {
-      if (row.source !== 'wealthfolio') return []
-      const member = parsePartExternalId(row.externalId)
-      return member !== null && member.accountId === parsed.accountId ? [member.part] : []
-    }),
+  if (!members.some((row) => row.source === 'actual')) return
+  throw new Error(
+    'a Wealthfolio account part cannot be the source of truth in a group with an Actual account',
   )
-  if (parts.has('holdings') && parts.has('cash')) {
-    throw new Error(
-      'both parts of one Wealthfolio account are grouped; a whole-account row must be the source of truth',
-    )
-  }
 }
 
 /** Marks rows as belonging to one group, with `sourceOfTruthId` the one that counts. */

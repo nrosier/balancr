@@ -513,7 +513,7 @@ describe('setDedupeGroup', () => {
       const ids = seed()
       expect(() =>
         setDedupeGroup(ctx.db, TENANT_ID, 'broker', [ids.a1, ids.cash, ids.holdings], ids[part]),
-      ).toThrow(/both parts of one Wealthfolio account/)
+      ).toThrow(/Wealthfolio account part cannot be the source of truth/)
       expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
     })
 
@@ -527,17 +527,47 @@ describe('setDedupeGroup', () => {
       ])
     })
 
-    it('accepts one part grouped alone with its Actual twin', () => {
+    it.each(['cash', 'holdings'] as const)(
+      'refuses the %s part as the truth with its Actual twin alone',
+      (part) => {
+        const ids = seed()
+        expect(() =>
+          setDedupeGroup(ctx.db, TENANT_ID, 'solo', [ids.a1, ids[part]], ids[part]),
+        ).toThrow(/Wealthfolio account part cannot be the source of truth/)
+        expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
+      },
+    )
+
+    it('accepts the Actual twin as the truth over one part alone', () => {
       const ids = seed()
-      setDedupeGroup(ctx.db, TENANT_ID, 'cash', [ids.a1, ids.cash], ids.cash)
-      expect(rows().find((row) => row.id === ids.cash)?.isSourceOfTruth).toBe(true)
+      setDedupeGroup(ctx.db, TENANT_ID, 'solo', [ids.a1, ids.cash], ids.a1)
+      expect(rows().find((row) => row.id === ids.a1)?.isSourceOfTruth).toBe(true)
+    })
+
+    it('keeps ids out of the refusal message', () => {
+      const ids = seed()
+      try {
+        setDedupeGroup(ctx.db, TENANT_ID, 'solo', [ids.a1, ids.cash], ids.cash)
+        expect.unreachable()
+      } catch (error) {
+        const message = (error as Error).message
+        expect(message).not.toContain(ids.cash)
+        expect(message).not.toContain('w1')
+      }
+    })
+
+    it('leaves a group of Actual and Ghostfolio rows alone', () => {
+      syncAccountMap(ctx.db, TENANT_ID, [actual('a2', 'Fund', true), ghostfolio('g2', 'Fund')])
+      const [a, g] = rows().filter((row) => row.externalId === 'a2' || row.externalId === 'g2')
+      setDedupeGroup(ctx.db, TENANT_ID, 'fund', [a!.id, g!.id], g!.id)
+      expect(rows().find((row) => row.id === g!.id)?.isSourceOfTruth).toBe(true)
     })
 
     it('refuses moving the truth onto a part once both parts are grouped', () => {
       const ids = seed()
       setDedupeGroup(ctx.db, TENANT_ID, 'broker', [ids.a1, ids.cash, ids.holdings], ids.a1)
       expect(() => setSourceOfTruth(ctx.db, TENANT_ID, ids.holdings)).toThrow(
-        /both parts of one Wealthfolio account/,
+        /Wealthfolio account part cannot be the source of truth/,
       )
       expect(rows().map((row) => [row.externalId, row.isSourceOfTruth])).toEqual([
         ['a1', true],
