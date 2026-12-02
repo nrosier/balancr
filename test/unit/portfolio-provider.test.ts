@@ -194,6 +194,8 @@ const wealthfolioReaches = (file: string, text: string): string[] =>
     if (insideWealthfolio(file)) return []
     if (file.startsWith('scripts/fake-backend/')) return []
     if (file.startsWith('test/')) return []
+    // The one allowed importer from outside: the neutral boundary's Wealthfolio branch (#657, PR-5a).
+    if (file === 'src/adapters/portfolio/provider.ts' && target === `${WEALTHFOLIO_DIR}/provider.ts`) return []
     return [target]
   })
 
