@@ -2213,6 +2213,15 @@ export const settingsSchema = z.object({
    * net worth, and no part is linked yet. Neutral: net worth is still written either way.
    */
   wealthfolioLinkNotice: z.boolean(),
+  /**
+   * Each Wealthfolio account with both of its part rows, as Balancr ids (#657), so the
+   * link control can name one account and send both parts together (O3). Ids rather
+   * than rows, for the same reason as `dedupe`; the external id that pairs them stays on
+   * the server. Empty unless the tenant is on Wealthfolio.
+   */
+  wealthfolioAccounts: z.array(
+    z.object({ holdingsId: z.string(), cashId: z.string(), name: z.string() }),
+  ),
   ai: z.object({
     /**
      * Whether the panel's figures and its one paid button mean anything.

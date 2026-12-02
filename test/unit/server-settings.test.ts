@@ -1533,6 +1533,15 @@ describe('the account mapping', () => {
       expect((await get('/api/settings')).json<Settings>().wealthfolioLinkNotice).toBe(false)
     })
 
+    it('lists each complete Wealthfolio account as its two part ids, for the link control', async () => {
+      const ids = seedWealthfolio()
+      expect((await get('/api/settings')).json<Settings>().wealthfolioAccounts).toEqual([
+        { holdingsId: ids.holdings, cashId: ids.cash, name: 'Synthetic broker' },
+      ])
+      ctx.db.update(tenantIntegrations).set({ portfolioProvider: 'ghostfolio' }).where(eq(tenantIntegrations.tenantId, tenantId)).run()
+      expect((await get('/api/settings')).json<Settings>().wealthfolioAccounts).toEqual([])
+    })
+
     it('shows no notice for a Ghostfolio tenant', async () => {
       seedWealthfolio()
       ctx.db.update(tenantIntegrations).set({ portfolioProvider: 'ghostfolio' }).where(eq(tenantIntegrations.tenantId, tenantId)).run()

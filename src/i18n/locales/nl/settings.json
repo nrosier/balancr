@@ -17,8 +17,15 @@
     },
     "excluded": {
       "deduped": "Telt niet mee — een andere rekening in de groep is het brongegeven.",
+      "mirrored": "Telt niet mee — de Actual-rekening die dit spiegelt, telt dit geld al mee.",
       "no_source_of_truth": "Telt niet mee — deze groep heeft nog geen brongegeven. Kies er hieronder één.",
       "not_included": "Telt niet mee — \"Meetellen in nettovermogen\" staat uit."
+    },
+    "mirror": {
+      "hint": "Vink een Wealthfolio-rekening aan die hetzelfde geld bevat als deze. Haar posities en haar cash tellen dan niet meer mee zolang deze rekening meetelt.",
+      "legend": "Wealthfolio-rekeningen die deze rekening spiegelt",
+      "mirrors": "Spiegelt {{name}} ({{source}})",
+      "notice": "Zowel Wealthfolio- als Actual-rekeningen tellen mee in je nettovermogen, dus hetzelfde geld telt mogelijk twee keer. Houdt een Actual-rekening een Wealthfolio-rekening bij, koppel ze dan hieronder bij de Actual-rekening."
     },
     "hint": "Rekeningen die in beide tools staan, worden gekoppeld zodat hun saldo één keer meetelt.",
     "includeInNetWorth": "Meetellen in nettovermogen",

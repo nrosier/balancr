@@ -17,8 +17,15 @@
     },
     "excluded": {
       "deduped": "Not counted — another account in its group is the source of truth.",
+      "mirrored": "Not counted — the Actual account it mirrors already counts this money.",
       "no_source_of_truth": "Not counted — this group has no source of truth yet. Pick one below.",
       "not_included": "Not counted — \"Count toward net worth\" is off."
+    },
+    "mirror": {
+      "hint": "Tick a Wealthfolio account that holds the same money as this one. Both its holdings and its cash then stop counting while this account counts.",
+      "legend": "Wealthfolio accounts this account mirrors",
+      "mirrors": "Mirrors {{name}} ({{source}})",
+      "notice": "Wealthfolio and Actual accounts both count toward net worth, so the same money may be counted twice. If an Actual account tracks a Wealthfolio account, link them on the Actual account below."
     },
     "hint": "Accounts that exist in both tools are linked, so their balance counts once.",
     "includeInNetWorth": "Count toward net worth",

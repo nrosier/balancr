@@ -363,6 +363,7 @@ const PAYLOAD: Payload = {
     { ghostfolioId: 'g-broker', actualId: 'a-mirror', signals: ['name', 'balance'] },
   ],
   wealthfolioLinkNotice: false,
+  wealthfolioAccounts: [],
   benchmark: BENCHMARK,
   categoryTranslations: [],
   schedules: [],
@@ -1358,6 +1359,114 @@ describe('a linked pair of accounts', () => {
     })
 
     expect(screen.getByRole('button', { name: 'Unlink' }).hasAttribute('disabled')).toBe(true)
+  })
+})
+
+/**
+ * The explicit Actual-to-Wealthfolio link (#657): a checklist on the Actual row, a
+ * "mirrors" label on each linked part, and the O2 notice until a link exists.
+ */
+describe('the Wealthfolio link', () => {
+  const open = (replies: Replies): Promise<Call[]> => openPage(replies, '/settings/net-worth')
+
+  const part = (id: string, kind: 'investment' | 'cash', actualTwinId: string | null) => ({
+    ...PAYLOAD.accounts[0]!,
+    id,
+    source: 'wealthfolio' as const,
+    name: 'Synthetic broker',
+    kind,
+    isSourceOfTruth: true,
+    actualTwinId,
+    netWorthExclusionReason: actualTwinId === null ? null : ('mirrored' as const),
+  })
+
+  const payload = (actualTwinId: string | null, notice = false): Payload => ({
+    ...PAYLOAD,
+    accounts: [
+      PAYLOAD.accounts[0]!,
+      PAYLOAD.accounts[1]!,
+      part('w-holdings', 'investment', actualTwinId),
+      part('w-cash', 'cash', actualTwinId),
+    ],
+    dedupe: [],
+    wealthfolioAccounts: [{ holdingsId: 'w-holdings', cashId: 'w-cash', name: 'Synthetic broker' }],
+    wealthfolioLinkNotice: notice,
+  })
+
+  const mirrorRow = (): HTMLElement => {
+    const heading = screen.getByRole('heading', { level: 3, name: 'Investments (mirror)' })
+    return heading.closest('li') as HTMLElement
+  }
+
+  it('shows the neutral notice until a link exists (O2)', async () => {
+    await open({ ...READS, '/api/settings': json(payload(null, true)) })
+    expect(screen.getByText(/may be counted twice/)).toBeTruthy()
+  })
+
+  it('shows no notice when the server says there is nothing to link', async () => {
+    await open({ ...READS, '/api/settings': json(payload(null, false)) })
+    expect(screen.queryByText(/may be counted twice/)).toBeNull()
+  })
+
+  it('links both parts of the Wealthfolio account from the Actual row', async () => {
+    const calls = await open({
+      ...READS,
+      '/api/settings': json(payload(null, true)),
+      '/api/settings/accounts/a-mirror/mirror': json(payload('a-mirror')),
+    })
+
+    fireEvent.click(within(mirrorRow()).getByRole('checkbox', { name: /Synthetic broker \(Wealthfolio\)/ }))
+
+    await waitFor(() => {
+      expect(writes(calls)).toEqual([
+        {
+          path: '/api/settings/accounts/a-mirror/mirror',
+          method: 'POST',
+          body: { partIds: ['w-holdings', 'w-cash'], linked: true },
+        },
+      ])
+    })
+  })
+
+  it('labels a linked part and unlinks it from the Actual row', async () => {
+    const calls = await open({
+      ...READS,
+      '/api/settings': json(payload('a-mirror')),
+      '/api/settings/accounts/a-mirror/mirror': json(payload(null)),
+    })
+
+    expect(screen.getAllByText('Mirrors Investments (mirror) (Actual Budget)')).toHaveLength(2)
+    const box = within(mirrorRow()).getByRole('checkbox', { name: /Synthetic broker \(Wealthfolio\)/ })
+    expect((box as HTMLInputElement).checked).toBe(true)
+    // The other Actual row does not offer an account already linked elsewhere (O5).
+    const current = screen.getByRole('heading', { level: 3, name: 'Current account' }).closest('li') as HTMLElement
+    expect(within(current).queryByRole('checkbox', { name: /Synthetic broker/ })).toBeNull()
+
+    fireEvent.click(box)
+    await waitFor(() => {
+      expect(writes(calls)).toEqual([
+        {
+          path: '/api/settings/accounts/a-mirror/mirror',
+          method: 'POST',
+          body: { partIds: ['w-holdings', 'w-cash'], linked: false },
+        },
+      ])
+    })
+  })
+
+  it('disables the link control for a viewer', async () => {
+    const viewerPayload = payload(null, true)
+    await open({
+      ...READS,
+      '/api/settings': json({ ...viewerPayload, profile: { ...viewerPayload.profile, role: 'viewer' } }),
+    })
+    const box = within(mirrorRow()).getByRole('checkbox', { name: /Synthetic broker \(Wealthfolio\)/ })
+    expect(box.hasAttribute('disabled')).toBe(true)
+  })
+
+  it('offers no link control when the tenant has no Wealthfolio account', async () => {
+    await open(READS)
+    expect(screen.queryByRole('group', { name: /Wealthfolio/ })).toBeNull()
   })
 })
 

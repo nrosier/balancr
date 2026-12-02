@@ -29,14 +29,17 @@
 import type { ReactNode } from 'react'
 import { useT } from '../i18n.ts'
 import { formatList } from '../shared.ts'
-import type { AccountSetting } from '../shared.ts'
+import type { AccountSetting, Settings } from '../shared.ts'
 import { ACCOUNT_KINDS } from './kinds.ts'
 import { Panel } from './Panel.tsx'
 import type { SettingsPanelProps } from './state.ts'
 
+/** One Wealthfolio account as the link control offers it: both part ids and a name. */
+type WealthfolioAccount = Settings['wealthfolioAccounts'][number]
+
 export function AccountsPanel({ settings, state, owner }: SettingsPanelProps): ReactNode {
   const { t, language } = useT()
-  const { accounts, dedupe } = settings
+  const { accounts, dedupe, wealthfolioAccounts, wealthfolioLinkNotice } = settings
 
   const nameOf = (id: string): string =>
     accounts.find((account) => account.id === id)?.name ?? id
@@ -44,6 +47,47 @@ export function AccountsPanel({ settings, state, owner }: SettingsPanelProps): R
   const patch = (id: string, body: Record<string, unknown>): void => {
     state.save(`account:${id}`, 'PATCH', `/api/settings/accounts/${id}`, body)
   }
+
+  /** The Actual row a Wealthfolio account is linked to, by its holdings part (#657). */
+  const twinOf = (pair: WealthfolioAccount): string | null =>
+    accounts.find((account) => account.id === pair.holdingsId)?.actualTwinId ?? null
+
+  const mirror = (actualId: string, pair: WealthfolioAccount, linked: boolean): void => {
+    state.save(`mirror:${pair.holdingsId}`, 'POST', `/api/settings/accounts/${actualId}/mirror`, {
+      partIds: [pair.holdingsId, pair.cashId],
+      linked,
+    })
+  }
+
+  /** The link control for one Actual row: its linked accounts and the unlinked ones. */
+  const mirrorControl = (account: AccountSetting): ReactNode => {
+    if (account.source !== 'actual') return null
+    const offered = wealthfolioAccounts.filter((pair) => {
+      const twin = twinOf(pair)
+      return twin === null || twin === account.id
+    })
+    if (offered.length === 0) return null
+    return (
+      <MirrorChecklist
+        actualId={account.id}
+        offered={offered}
+        isLinked={(pair) => twinOf(pair) === account.id}
+        locked={!owner || state.busy}
+        onToggle={(pair, linked) => mirror(account.id, pair, linked)}
+      />
+    )
+  }
+
+  /** "Mirrors X (Actual Budget)" under a linked Wealthfolio part. */
+  const mirrorsLabel = (account: AccountSetting): ReactNode =>
+    account.source !== 'wealthfolio' || account.actualTwinId === null ? null : (
+      <p className="account__linked muted">
+        {t('settings:accounts.mirror.mirrors', {
+          name: nameOf(account.actualTwinId),
+          source: t('source.actual'),
+        })}
+      </p>
+    )
 
   return (
     <Panel
@@ -55,6 +99,13 @@ export function AccountsPanel({ settings, state, owner }: SettingsPanelProps): R
         <p className="muted">{t('settings:accounts.none')}</p>
       ) : (
         <>
+          {/*
+            Neutral, not a warning (O2): net worth is still written, and only the owner
+            knows whether an Actual account tracks a Wealthfolio one.
+          */}
+          {wealthfolioLinkNotice ? (
+            <p className="notice notice--info">{t('settings:accounts.mirror.notice')}</p>
+          ) : null}
           {dedupe.length === 0 ? null : (
             <div className="notice notice--warn">
               <p className="notice__lead">{t('settings:accounts.dedupe.title')}</p>
@@ -142,6 +193,12 @@ export function AccountsPanel({ settings, state, owner }: SettingsPanelProps): R
                       busy={state.busy}
                       owner={owner}
                       onPatch={patch}
+                      extra={
+                        <>
+                          {mirrorsLabel(account)}
+                          {mirrorControl(account)}
+                        </>
+                      }
                     />,
                   ]
                 }
@@ -242,10 +299,12 @@ interface SingleRowProps {
   busy: boolean
   owner: boolean
   onPatch: (id: string, body: Record<string, unknown>) => void
+  /** The Wealthfolio link's label or control for this row (#657), if any. */
+  extra?: ReactNode
 }
 
 /** An account with no equivalent on the other side. */
-function SingleRow({ account, busy, owner, onPatch }: SingleRowProps): ReactNode {
+function SingleRow({ account, busy, owner, onPatch, extra }: SingleRowProps): ReactNode {
   const { t } = useT()
   const { id, includeInNetWorth, kind, name, netWorthExclusionReason, source } = account
   const locked = !owner || busy
@@ -278,7 +337,54 @@ function SingleRow({ account, busy, owner, onPatch }: SingleRowProps): ReactNode
         locked={locked}
         onPatch={onPatch}
       />
+
+      {extra}
     </li>
+  )
+}
+
+interface MirrorChecklistProps {
+  actualId: string
+  /** The Wealthfolio accounts this row may link: unlinked ones and its own. */
+  offered: WealthfolioAccount[]
+  isLinked: (pair: WealthfolioAccount) => boolean
+  locked: boolean
+  onToggle: (pair: WealthfolioAccount, linked: boolean) => void
+}
+
+/**
+ * Which Wealthfolio accounts this Actual account mirrors (#657).
+ *
+ * One checkbox per Wealthfolio account, not per part: a link always moves both the
+ * holdings and the cash together (O3), so there is no way to tick half of one. Several
+ * may be ticked, because one Actual account can track more than one (O5). An account
+ * already linked to another Actual row is not offered here; it is unlinked there.
+ */
+function MirrorChecklist({ actualId, offered, isLinked, locked, onToggle }: MirrorChecklistProps): ReactNode {
+  const { t } = useT()
+  const hintId = `account-mirror-hint-${actualId}`
+  return (
+    <fieldset className="account__mirror" aria-describedby={hintId}>
+      <legend className="field__label">{t('settings:accounts.mirror.legend')}</legend>
+      <p id={hintId} className="account__linked muted">
+        {t('settings:accounts.mirror.hint')}
+      </p>
+      {offered.map((pair) => {
+        const inputId = `account-mirror-${actualId}-${pair.holdingsId}`
+        return (
+          <label key={pair.holdingsId} className="account__toggle" htmlFor={inputId}>
+            <input
+              id={inputId}
+              type="checkbox"
+              checked={isLinked(pair)}
+              disabled={locked}
+              onChange={(event) => onToggle(pair, event.target.checked)}
+            />
+            <span>{`${pair.name} (${t('source.wealthfolio')})`}</span>
+          </label>
+        )
+      })}
+    </fieldset>
   )
 }
 

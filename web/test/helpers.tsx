@@ -427,6 +427,7 @@ export function stubSettings(availability: AiAvailabilityWire = { enabled: true,
     accounts: [],
     dedupe: [],
     wealthfolioLinkNotice: false,
+    wealthfolioAccounts: [],
     invites: [],
     users: [],
     ai: {

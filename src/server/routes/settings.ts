@@ -77,6 +77,7 @@ import {
   type AccountMapRow,
 } from '../../domain/aggregate/accounts.ts'
 import { loadCategorySpentForMonth } from '../../domain/aggregate/facts.ts'
+import { parsePartExternalId } from '../../domain/portfolio/parts.ts'
 import { earliestStoredMonth, latestStoredMonth } from '../../domain/aggregate/month-store.ts'
 import { resolveInclusion, type ExclusionReason } from '../../domain/aggregate/networth.ts'
 import { loadLatestAccountBalances } from '../../domain/aggregate/networth-store.ts'
@@ -968,16 +969,43 @@ const netWorthExclusionReasons = (rows: readonly AccountMapRow[]): Map<string, E
  * 'none' tenant never sees it.
  */
 function wealthfolioLinkNotice(
-  db: Db,
-  tenantId: string,
+  onWealthfolio: boolean,
   rows: readonly AccountMapRow[],
   reasons: ReadonlyMap<string, ExclusionReason>,
 ): boolean {
-  if (activeSourceOf(integrationsRow(db, tenantId).portfolioProvider) !== 'wealthfolio') return false
+  if (!onWealthfolio) return false
   const parts = rows.filter((row) => row.source === 'wealthfolio')
   if (parts.some((row) => row.actualTwinId !== null)) return false
   const counted = (row: AccountMapRow): boolean => !reasons.has(row.id)
   return parts.some(counted) && rows.some((row) => row.source === 'actual' && counted(row))
+}
+
+/**
+ * Each Wealthfolio account whose holdings and cash rows both exist, as the link control
+ * offers them (#657, O3). Paired by `parsePartExternalId` on the server, so the external
+ * id never leaves it. Empty for a tenant not on Wealthfolio.
+ */
+function wealthfolioAccounts(
+  onWealthfolio: boolean,
+  rows: readonly AccountMapRow[],
+): { holdingsId: string; cashId: string; name: string }[] {
+  if (!onWealthfolio) return []
+  const byAccount = new Map<string, { holdings?: AccountMapRow; cash?: AccountMapRow }>()
+  for (const row of rows) {
+    if (row.source !== 'wealthfolio') continue
+    const parsed = parsePartExternalId(row.externalId)
+    if (parsed === null) continue
+    const entry = byAccount.get(parsed.accountId) ?? {}
+    entry[parsed.part] = row
+    byAccount.set(parsed.accountId, entry)
+  }
+  return [...byAccount.values()]
+    .flatMap(({ holdings, cash }) =>
+      holdings === undefined || cash === undefined
+        ? []
+        : [{ holdingsId: holdings.id, cashId: cash.id, name: holdings.name }],
+    )
+    .sort((a, b) => a.name.localeCompare(b.name) || a.holdingsId.localeCompare(b.holdingsId))
 }
 
 /**
@@ -1319,6 +1347,8 @@ export function buildSettings(db: Db, request: FastifyRequest): Settings {
   const isOwner = user.role === 'owner'
   const accounts = loadAccountMap(db, user.tenantId)
   const exclusionReasons = netWorthExclusionReasons(accounts)
+  const onWealthfolio =
+    activeSourceOf(integrationsRow(db, user.tenantId).portfolioProvider) === 'wealthfolio'
   // Masked for a viewer (#728): the four numeric fields are mutually derivable, so
   // `maskBudgetForViewer` zeroes all of them rather than one, and `/api/insights`
   // masks through the same function so the two pages cannot disagree.
@@ -1382,7 +1412,8 @@ export function buildSettings(db: Db, request: FastifyRequest): Settings {
       actualId: candidate.actual.id,
       signals: candidate.signals,
     })),
-    wealthfolioLinkNotice: wealthfolioLinkNotice(db, user.tenantId, accounts, exclusionReasons),
+    wealthfolioLinkNotice: wealthfolioLinkNotice(onWealthfolio, accounts, exclusionReasons),
+    wealthfolioAccounts: wealthfolioAccounts(onWealthfolio, accounts),
     ai: {
       availability: tenantAiAvailability(db, user.tenantId),
       month: budget.month,
