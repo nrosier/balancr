@@ -1,0 +1,380 @@
+{
+  "note": "Account A, the next older window. It straddles the first activity (2024-08-01): rows start on that date.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 238,
+      "method": "tools/call",
+      "params": {
+        "name": "get_valuation_history",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000201",
+          "startDate": "2023-08-21",
+          "endDate": "2024-09-23"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/236\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 238,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"valuations\":[{\"date\":\"2024-08-01\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-02\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-03\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-04\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-05\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-06\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-07\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-08\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-09\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-10\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-11\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-12\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-13\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-14\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-15\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-16\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-17\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-18\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-19\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-20\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-21\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-22\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-23\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-24\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-25\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-26\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-27\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-28\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-29\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-30\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-08-31\",\"totalValue\":1500.0,\"netContribution\":1500.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-01\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-02\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-03\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-04\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-05\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-06\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-07\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-08\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-09\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-10\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-11\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-12\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-13\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-14\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-15\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-16\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-17\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-18\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-19\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-20\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-21\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-22\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"},{\"date\":\"2024-09-23\",\"totalValue\":1900.0,\"netContribution\":1900.0,\"currency\":\"EUR\"}],\"accountScope\":\"00000000-0000-4000-8000-000000000201\",\"currency\":\"EUR\",\"startDate\":\"2023-08-21\",\"endDate\":\"2024-09-23\"}"
+          }
+        ],
+        "structuredContent": {
+          "valuations": [
+            {
+              "date": "2024-08-01",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-02",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-03",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-04",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-05",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-06",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-07",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-08",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-09",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-10",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-11",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-12",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-13",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-14",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-15",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-16",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-17",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-18",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-19",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-20",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-21",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-22",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-23",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-24",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-25",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-26",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-27",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-28",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-29",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-30",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-08-31",
+              "totalValue": 1500,
+              "netContribution": 1500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-01",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-02",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-03",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-04",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-05",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-06",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-07",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-08",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-09",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-10",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-11",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-12",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-13",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-14",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-15",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-16",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-17",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-18",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-19",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-20",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-21",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-22",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            },
+            {
+              "date": "2024-09-23",
+              "totalValue": 1900,
+              "netContribution": 1900,
+              "currency": "EUR"
+            }
+          ],
+          "accountScope": "00000000-0000-4000-8000-000000000201",
+          "currency": "EUR",
+          "startDate": "2023-08-21",
+          "endDate": "2024-09-23"
+        },
+        "isError": false
+      }
+    }
+  }
+}

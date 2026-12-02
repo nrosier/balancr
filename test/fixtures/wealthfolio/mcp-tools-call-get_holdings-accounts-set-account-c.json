@@ -1,0 +1,86 @@
+{
+  "note": "Account C, viewMode table.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "method": "tools/call",
+      "params": {
+        "name": "get_holdings",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000203",
+          "viewMode": "table"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/4\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"holdings\":[{\"account\":\"Synthetic Account C\",\"assetId\":\"00000000-0000-4000-8000-000000000217\",\"symbol\":\"ZZARCHV\",\"name\":\"Synthetic Archived Holding Eta\",\"instrumentType\":\"EQUITY\",\"holdingType\":\"Security\",\"openDate\":\"2026-03-05\",\"quantity\":2.0,\"marketValueBase\":80.0,\"costBasisBase\":80.0,\"unrealizedGainBase\":0.0,\"unrealizedGainPct\":0.0,\"realizedGainBase\":0.0,\"totalGainBase\":0.0,\"totalGainPct\":0.0,\"incomeBase\":0.0,\"totalReturnBase\":0.0,\"totalReturnPct\":0.0,\"returnBasisBase\":80.0,\"dayChangePct\":null,\"weight\":0.16,\"currency\":\"EUR\",\"localCurrency\":\"EUR\",\"price\":40.0,\"marketValueLocal\":80.0,\"costBasisLocal\":80.0,\"fxRate\":1.0}],\"totalValue\":80.0,\"currency\":\"EUR\",\"accountScope\":\"00000000-0000-4000-8000-000000000203\",\"viewMode\":\"table\",\"truncated\":true,\"originalCount\":2}"
+          }
+        ],
+        "structuredContent": {
+          "holdings": [
+            {
+              "account": "Synthetic Account C",
+              "assetId": "00000000-0000-4000-8000-000000000217",
+              "symbol": "ZZARCHV",
+              "name": "Synthetic Archived Holding Eta",
+              "instrumentType": "EQUITY",
+              "holdingType": "Security",
+              "openDate": "2026-03-05",
+              "quantity": 2,
+              "marketValueBase": 80,
+              "costBasisBase": 80,
+              "unrealizedGainBase": 0,
+              "unrealizedGainPct": 0,
+              "realizedGainBase": 0,
+              "totalGainBase": 0,
+              "totalGainPct": 0,
+              "incomeBase": 0,
+              "totalReturnBase": 0,
+              "totalReturnPct": 0,
+              "returnBasisBase": 80,
+              "dayChangePct": null,
+              "weight": 0.16,
+              "currency": "EUR",
+              "localCurrency": "EUR",
+              "price": 40,
+              "marketValueLocal": 80,
+              "costBasisLocal": 80,
+              "fxRate": 1
+            }
+          ],
+          "totalValue": 80,
+          "currency": "EUR",
+          "accountScope": "00000000-0000-4000-8000-000000000203",
+          "viewMode": "table",
+          "truncated": true,
+          "originalCount": 2
+        },
+        "isError": false
+      }
+    }
+  }
+}

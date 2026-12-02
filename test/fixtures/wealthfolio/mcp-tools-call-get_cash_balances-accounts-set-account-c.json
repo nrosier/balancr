@@ -1,0 +1,66 @@
+{
+  "note": "Account C only (archived).",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 235,
+      "method": "tools/call",
+      "params": {
+        "name": "get_cash_balances",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000203"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/233\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 235,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"accounts\":[{\"accountId\":\"00000000-0000-4000-8000-000000000203\",\"accountName\":\"Synthetic Account C\",\"accountCurrency\":\"EUR\",\"balances\":[{\"currency\":\"EUR\",\"amount\":420.0}],\"status\":\"ready\",\"totalAccountCurrency\":420.0,\"totalBaseCurrency\":420.0}],\"grandTotalBase\":420.0,\"baseCurrency\":\"EUR\"}"
+          }
+        ],
+        "structuredContent": {
+          "accounts": [
+            {
+              "accountId": "00000000-0000-4000-8000-000000000203",
+              "accountName": "Synthetic Account C",
+              "accountCurrency": "EUR",
+              "balances": [
+                {
+                  "currency": "EUR",
+                  "amount": 420
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 420,
+              "totalBaseCurrency": 420
+            }
+          ],
+          "grandTotalBase": 420,
+          "baseCurrency": "EUR"
+        },
+        "isError": false
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "note": "All accounts. The archived account C is not listed.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 232,
+      "method": "tools/call",
+      "params": {
+        "name": "get_cash_balances",
+        "arguments": {}
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/230\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 232,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"accounts\":[{\"accountId\":\"00000000-0000-4000-8000-000000000201\",\"accountName\":\"Synthetic Account A\",\"accountCurrency\":\"EUR\",\"balances\":[{\"currency\":\"EUR\",\"amount\":7161.88},{\"currency\":\"USD\",\"amount\":-973.77}],\"status\":\"ready\",\"totalAccountCurrency\":6275.7493,\"totalBaseCurrency\":6275.7493},{\"accountId\":\"00000000-0000-4000-8000-000000000202\",\"accountName\":\"Synthetic Account B\",\"accountCurrency\":\"USD\",\"balances\":[{\"currency\":\"USD\",\"amount\":-1089.58}],\"status\":\"ready\",\"totalAccountCurrency\":-1089.58,\"totalBaseCurrency\":-991.5178},{\"accountId\":\"00000000-0000-4000-8000-000000000204\",\"accountName\":\"Synthetic Account D\",\"accountCurrency\":\"EUR\",\"balances\":[{\"currency\":\"EUR\",\"amount\":2422.0}],\"status\":\"ready\",\"totalAccountCurrency\":2422.0,\"totalBaseCurrency\":2422.0}],\"grandTotalBase\":7706.2315,\"baseCurrency\":\"EUR\"}"
+          }
+        ],
+        "structuredContent": {
+          "accounts": [
+            {
+              "accountId": "00000000-0000-4000-8000-000000000201",
+              "accountName": "Synthetic Account A",
+              "accountCurrency": "EUR",
+              "balances": [
+                {
+                  "currency": "EUR",
+                  "amount": 7161.88
+                },
+                {
+                  "currency": "USD",
+                  "amount": -973.77
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 6275.7493,
+              "totalBaseCurrency": 6275.7493
+            },
+            {
+              "accountId": "00000000-0000-4000-8000-000000000202",
+              "accountName": "Synthetic Account B",
+              "accountCurrency": "USD",
+              "balances": [
+                {
+                  "currency": "USD",
+                  "amount": -1089.58
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": -1089.58,
+              "totalBaseCurrency": -991.5178
+            },
+            {
+              "accountId": "00000000-0000-4000-8000-000000000204",
+              "accountName": "Synthetic Account D",
+              "accountCurrency": "EUR",
+              "balances": [
+                {
+                  "currency": "EUR",
+                  "amount": 2422
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": 2422,
+              "totalBaseCurrency": 2422
+            }
+          ],
+          "grandTotalBase": 7706.2315,
+          "baseCurrency": "EUR"
+        },
+        "isError": false
+      }
+    }
+  }
+}

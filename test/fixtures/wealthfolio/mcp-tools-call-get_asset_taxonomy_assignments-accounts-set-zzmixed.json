@@ -1,0 +1,92 @@
+{
+  "note": "Taxonomy assignments for ZZMIXED; assetQuery is the asset id, as the client sends it.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 11,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "00000000-0000-4000-8000-000000000213"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/9\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 11,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"00000000-0000-4000-8000-000000000213\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000213\",\"label\":\"ZZMIXED - Synthetic Balanced Fund Gamma\",\"displayCode\":\"ZZMIXED\",\"symbol\":\"ZZMIXED\",\"name\":\"Synthetic Balanced Fund Gamma\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"currency\":\"EUR\",\"matchedBy\":\"asset_id\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000001216\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"EQUITY\",\"categoryName\":\"Equity\",\"categoryKey\":\"EQUITY\",\"weightBasisPoints\":6000,\"source\":\"MANUAL\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000001217\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"FIXED_INCOME\",\"categoryName\":\"Fixed Income\",\"categoryKey\":\"FIXED_INCOME\",\"weightBasisPoints\":4000,\"source\":\"MANUAL\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000001218\",\"taxonomyId\":\"instrument_type\",\"taxonomyName\":\"Instrument Type\",\"categoryId\":\"STOCK_COMMON\",\"categoryName\":\"Stock\",\"categoryKey\":\"STOCK_COMMON\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "00000000-0000-4000-8000-000000000213",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000213",
+            "label": "ZZMIXED - Synthetic Balanced Fund Gamma",
+            "displayCode": "ZZMIXED",
+            "symbol": "ZZMIXED",
+            "name": "Synthetic Balanced Fund Gamma",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "currency": "EUR",
+            "matchedBy": "asset_id"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000001216",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "EQUITY",
+              "categoryName": "Equity",
+              "categoryKey": "EQUITY",
+              "weightBasisPoints": 6000,
+              "source": "MANUAL"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000001217",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "FIXED_INCOME",
+              "categoryName": "Fixed Income",
+              "categoryKey": "FIXED_INCOME",
+              "weightBasisPoints": 4000,
+              "source": "MANUAL"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000001218",
+              "taxonomyId": "instrument_type",
+              "taxonomyName": "Instrument Type",
+              "categoryId": "STOCK_COMMON",
+              "categoryName": "Stock",
+              "categoryKey": "STOCK_COMMON",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}
