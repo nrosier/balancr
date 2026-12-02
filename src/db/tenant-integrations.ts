@@ -73,6 +73,11 @@ export function activeSourceOf(choice: PortfolioProviderChoice): 'ghostfolio' | 
       return 'wealthfolio'
     case 'none':
       return null
+    default: {
+      // The column has no CHECK constraint: a value outside the enum is a loud error, not undefined.
+      const unknown: never = choice
+      throw new Error(`unknown portfolio_provider: ${String(unknown)}`)
+    }
   }
 }
 

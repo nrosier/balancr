@@ -183,8 +183,9 @@ const insideWealthfolio = (path: string): boolean =>
 
 /**
  * The specifiers in `text` (as if it were `file`) that reach into the Wealthfolio adapter
- * from somewhere that may not: only the adapter itself, the fake backend and tests. PR-4
- * adds the neutral provider's one branch to this list, exactly as Ghostfolio's has.
+ * from somewhere that may not. Allowed: the adapter itself, the fake backend, tests, and
+ * exactly one importer from outside, `portfolio/provider.ts` into `wealthfolio/provider.ts`
+ * (the neutral selector's Wealthfolio branch), mirroring Ghostfolio's exemption.
  */
 const wealthfolioReaches = (file: string, text: string): string[] =>
   specifiers(text).flatMap((spec) => {
@@ -208,7 +209,7 @@ const wealthfolioImportsOut = (file: string, text: string): string[] =>
   })
 
 describe('adapters/wealthfolio import boundary', () => {
-  it('is imported only by the adapter itself, the fake backend and tests', () => {
+  it('is imported only by the adapter itself, the fake backend, tests, and portfolio/provider.ts into wealthfolio/provider.ts', () => {
     const offenders = [...walk('src'), ...walk('scripts'), ...walk('web/src')].flatMap((file) =>
       wealthfolioReaches(file, readFileSync(file, 'utf8')).map((target) => `${file} -> ${target}`),
     )
@@ -245,6 +246,8 @@ describe('adapters/wealthfolio import boundary', () => {
     expect(flagged('web/src/x.ts', "import x from '../../src/adapters/wealthfolio/types.ts'")).toBe(true)
 
     expect(flagged(from, "import x from '../portfolio/types.ts'")).toBe(false)
+    expect(flagged('src/adapters/portfolio/provider.ts', "import { w } from '../wealthfolio/provider.ts'")).toBe(false)
+    expect(flagged('src/adapters/portfolio/types.ts', "import { w } from '../wealthfolio/provider.ts'")).toBe(true)
     expect(flagged('src/adapters/wealthfolio/probe.ts', "import * as c from './client.ts'")).toBe(false)
     expect(flagged('src/adapters/wealthfolio/probe.ts', "import { P } from '../portfolio/types.ts'")).toBe(false)
     expect(flagged('test/unit/x.test.ts', "import x from '../../src/adapters/wealthfolio/client.ts'")).toBe(false)

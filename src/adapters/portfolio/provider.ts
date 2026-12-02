@@ -1,9 +1,11 @@
 /**
  * The single provider-neutral boundary the portfolio jobs and domain call.
  *
- * Ghostfolio is the only implementation today. Everything outside
- * `adapters/ghostfolio/` reaches the tracker through `portfolioProvider()`, so a
- * second tracker is one more branch here and not one more branch at every call site.
+ * Ghostfolio and Wealthfolio are the two implementations. `selectPortfolioProvider` is
+ * the per-tenant selector: it maps the tenant's stored choice to one of them, or to null
+ * for `none`. The jobs and domain reach a tracker only through this file, so a
+ * further tracker is one more branch here and not one more branch at every call site.
+ * The legacy `portfolioProvider()` below still returns Ghostfolio until its callers migrate.
  */
 import { eq } from 'drizzle-orm'
 import type { Db } from '../../db/index.ts'
@@ -56,15 +58,21 @@ export function selectPortfolioProvider(db: Db, tenantId: string): PortfolioProv
     .all()[0]
   if (row === undefined) {
     // Same stance as `integrationsRow`: a missing row means boot did not finish.
-    throw new Error('tenant integrations row is missing: did the server finish starting?')
+    throw new Error('tenantIntegrations has no row for this tenant — did startup import run?')
   }
-  switch (activeSourceOf(row.portfolioProvider)) {
+  // `activeSourceOf` throws `unknown portfolio_provider: <value>` for an out-of-range stored value.
+  const source = activeSourceOf(row.portfolioProvider)
+  switch (source) {
     case 'ghostfolio':
       return ghostfolioProvider
     case 'wealthfolio':
       return wealthfolioProvider
     case null:
       return null
+    default: {
+      const unknown: never = source
+      throw new Error(`unknown portfolio_provider: ${String(unknown)}`)
+    }
   }
 }
 
