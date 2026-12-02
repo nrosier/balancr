@@ -21,7 +21,7 @@ import {
   loadAccountMap,
   type AccountMapRow,
 } from '../domain/aggregate/accounts.ts'
-import { computeNetWorth, type AccountValue } from '../domain/aggregate/networth.ts'
+import { computeNetWorth, resolveInclusion, type AccountValue } from '../domain/aggregate/networth.ts'
 import { persistNetWorth } from '../domain/aggregate/networth-store.ts'
 import { toWealthfolioPartValues } from '../domain/portfolio/parts.ts'
 import { toAccountValues } from '../domain/portfolio/snapshot.ts'
@@ -174,12 +174,20 @@ export async function collectAccountValuesChecked(
           includeInNetWorth: row.includeInNetWorth && !account.excluded,
           dedupeGroup: row.dedupeGroup,
           isSourceOfTruth: row.isSourceOfTruth,
+          // The explicit link (#657) is Wealthfolio's alone; a Ghostfolio value carries
+          // none, so its inclusion is decided exactly as before.
+          ...(provider.source === 'wealthfolio' ? { actualTwinId: row.actualTwinId } : {}),
         })
       }
       const matched = new Set(values.slice(before).map((value) => value.accountMapId))
       portfolioUnmatched = countedRows.length > 0 && !countedRows.some((row) => matched.has(row.id))
     } catch (error) {
-      portfolioFailed = true
+      // A tenant whose every counted Wealthfolio part is linked to an Actual account
+      // counted today loses nothing to the outage: those parts would be excluded as
+      // mirrored anyway, so the Actual day is the whole answer and is written (#657).
+      // Any unlinked counted part, or a link whose Actual twin does not count today (O6),
+      // keeps the Q2 skip. Ghostfolio is never covered.
+      portfolioFailed = !(provider.source === 'wealthfolio' && fullyMirrored(countedRows, values))
       log.warn(
         { err: error, source: provider.source },
         'portfolio accounts unavailable; this snapshot covers Actual only',
@@ -188,6 +196,13 @@ export async function collectAccountValuesChecked(
   }
 
   return { values, portfolioFailed, portfolioUnmatched }
+}
+
+/** Every counted part is linked to an Actual row that counts among `values`. */
+function fullyMirrored(countedRows: readonly AccountMapRow[], values: readonly AccountValue[]): boolean {
+  if (countedRows.length === 0) return false
+  const counted = new Set(resolveInclusion(values).included.map((value) => value.accountMapId))
+  return countedRows.every((row) => row.actualTwinId !== null && counted.has(row.actualTwinId))
 }
 
 async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
