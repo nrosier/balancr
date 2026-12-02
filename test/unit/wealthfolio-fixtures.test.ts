@@ -130,6 +130,7 @@ describe('the accounts-set fake serves each capture for its arguments', () => {
       const file = capture('get_holdings', `account-${key.toLowerCase()}`)
       expect(got.holdings.length).toBe((file['holdings'] as unknown[]).length)
       expect(got.holdings[0]?.assetId).toBe((file['holdings'] as { assetId: string }[])[0]?.assetId)
+      expect(got).toEqual(file)
     }
   })
 
@@ -167,6 +168,7 @@ describe('the accounts-set fake serves each capture for its arguments', () => {
       )
       const file = capture('get_valuation_history', variant)
       expect(got.valuations.length).toBe((file['valuations'] as unknown[]).length)
+      expect(got).toEqual(file)
     }
   })
 
@@ -181,6 +183,7 @@ describe('the accounts-set fake serves each capture for its arguments', () => {
     for (const [accountId, period, variant] of cases) {
       const got = await fetchPerformanceRaw(ctx.db, ctx.tenantId, accountId, period)
       expect(got.periodEndDate).toBe(capture('get_performance', variant)['periodEndDate'])
+      expect(got).toEqual(capture('get_performance', variant))
     }
   })
 
@@ -341,4 +344,158 @@ describe('the accounts-set captures agree with each other', () => {
     expect(got.holdings).toHaveLength(HOLDINGS_CAP)
     expect(isHoldingsCapped(got)).toBe(true)
   })
+})
+
+/** Every committed capture file of one tool in the `accounts-set` family, by variant name. */
+function variantsOf(tool: string): string[] {
+  const prefix = `mcp-tools-call-${tool}-accounts-set-`
+  return readdirSync(FIXTURES)
+    .filter((f) => f.startsWith(prefix) && f.endsWith('.json'))
+    .map((f) => f.slice(prefix.length, -'.json'.length))
+}
+
+const utcDay = (iso: string): number => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86400000)
+/** The first activity of each account that has history, from the README. */
+const FIRST_ACTIVITY = { a: '2024-08-01', b: '2025-11-15', c: '2026-03-01' } as const
+
+describe('the committed per-account captures hold what the README claims', () => {
+  const windows = variantsOf('get_valuation_history').sort()
+
+  it('there are the eight expected valuation windows', () => {
+    expect(windows).toEqual([
+      'account-a-window-1',
+      'account-a-window-2',
+      'account-a-window-3',
+      'account-a-window-4-before-first-activity',
+      'account-b-window-1',
+      'account-b-window-2-before-first-activity',
+      'account-c-window-1',
+      'account-c-window-2-before-first-activity',
+    ])
+  })
+
+  it('every pre-activity window capture is empty in the committed file itself', () => {
+    const empties = windows.filter((v) => v.includes('before-first-activity'))
+    expect(empties).toHaveLength(3)
+    for (const variant of empties) {
+      expect((capture('get_valuation_history', variant)['valuations'] as unknown[]).length, variant).toBe(0)
+      const key = variant.charAt('account-'.length) as keyof typeof FIRST_ACTIVITY
+      // and it really is entirely before the first activity
+      expect(utcDay(capturedArgs('get_valuation_history', variant)['endDate'] as string), variant).toBeLessThan(
+        utcDay(FIRST_ACTIVITY[key]),
+      )
+    }
+  })
+
+  it('every other window holds rows, one per day, from its start to its end', () => {
+    for (const variant of windows.filter((v) => !v.includes('before-first-activity'))) {
+      const args = capturedArgs('get_valuation_history', variant)
+      const key = variant.charAt('account-'.length) as keyof typeof FIRST_ACTIVITY
+      const dates = (capture('get_valuation_history', variant)['valuations'] as { date: string }[]).map((v) => v.date)
+      expect(dates.length, variant).toBeGreaterThan(0)
+      for (let i = 1; i < dates.length; i++) {
+        expect(utcDay(dates[i] as string) - utcDay(dates[i - 1] as string), `${variant} row ${i}`).toBe(1)
+      }
+      // The window that contains the first activity starts there, not at its requested start.
+      const requestedStart = args['startDate'] as string
+      const expectedStart = utcDay(requestedStart) < utcDay(FIRST_ACTIVITY[key]) ? FIRST_ACTIVITY[key] : requestedStart
+      expect(dates[0], variant).toBe(expectedStart)
+      expect(dates.at(-1), variant).toBe(args['endDate'])
+    }
+  })
+
+  it('account D: the capped answer is exactly 100 rows, truncated, with originalCount 106', () => {
+    const capped = capture('get_holdings', 'account-d') as {
+      holdings: unknown[]
+      truncated: unknown
+      originalCount: unknown
+    }
+    expect(capped.holdings.length).toBe(100)
+    expect(capped.truncated).toBe(true)
+    expect(capped.originalCount).toBe(106)
+  })
+
+  it('account D: every row present agrees with its get_asset and taxonomy captures', () => {
+    const rows = (capture('get_holdings', 'account-d') as { holdings: { assetId: string; symbol: string }[] }).holdings
+    const symbols = new Set(rows.map((r) => r.symbol))
+    expect(symbols.size).toBe(rows.length)
+    for (const row of rows) {
+      expect(row.symbol).toMatch(/^ZZD\d{3}$/)
+      const asset = capture('get_asset', row.symbol.toLowerCase()) as { asset: { assetId: string; symbol: string } }
+      expect(asset.asset.symbol, row.symbol).toBe(row.symbol)
+      expect(asset.asset.assetId, row.symbol).toBe(row.assetId)
+      const taxonomy = capture('get_asset_taxonomy_assignments', row.symbol.toLowerCase()) as {
+        resolvedAsset: { assetId: string; symbol: string }
+      }
+      expect(taxonomy.resolvedAsset.symbol, row.symbol).toBe(row.symbol)
+      expect(taxonomy.resolvedAsset.assetId, row.symbol).toBe(row.assetId)
+    }
+  })
+
+  it('account D: ZZD001 to ZZD105 each have exactly one get_asset and one taxonomy capture', () => {
+    const want = Array.from({ length: 105 }, (_, i) => `ZZD${String(i + 1).padStart(3, '0')}`)
+    for (const tool of ['get_asset', 'get_asset_taxonomy_assignments'] as const) {
+      const symbols = variantsOf(tool)
+        .filter((v) => v.startsWith('zzd'))
+        .map((v) => {
+          const body = capture(tool, v) as { asset?: { symbol: string }; resolvedAsset?: { symbol: string } }
+          return (body.asset ?? body.resolvedAsset)?.symbol ?? ''
+        })
+        .sort()
+      expect(symbols, tool).toEqual(want)
+    }
+  })
+
+  it('account A history spans 854 days inclusive (853 apart) from the first activity to the capture date', () => {
+    const apart = utcDay(CAPTURE_DATE) - utcDay(FIRST_ACTIVITY.a)
+    expect(apart).toBe(853)
+    expect(apart + 1).toBe(854)
+    const rows = ['account-a-window-1', 'account-a-window-2', 'account-a-window-3'].flatMap(
+      (v) => (capture('get_valuation_history', v) as { valuations: unknown[] }).valuations,
+    )
+    expect(rows.length).toBe(854)
+  })
+})
+
+describe('the fake keeps the new set out of the other modes and answers unknown ids the old way', () => {
+  const UNKNOWN = ID(999)
+  const D_CAPTURE = capture('get_holdings', 'account-d')
+  const NEW_ASSETS = [
+    ['zzalpha', ASSET.ZZALPHA],
+    ['zzd001', ID(301)],
+  ] as const
+
+  async function boot(modes: ('accounts-set' | 'null-money' | 'over-100')[]): Promise<ReturnType<typeof wealthfolioDb>> {
+    await fake?.close()
+    fake = await startFakeWealthfolio({ ...(modes.length > 0 ? { modes } : {}), pat: TEST_PAT })
+    return wealthfolioDb(fake.url)
+  }
+
+  it('accounts-set: an unknown account and an unknown asset get the old fallback answers', async () => {
+    const plain = await boot([])
+    const oldHoldings = await fetchHoldingsRaw(plain.db, plain.tenantId, UNKNOWN)
+    const oldAsset = await fetchAssetRaw(plain.db, plain.tenantId, UNKNOWN)
+    const set = await boot(['accounts-set'])
+    expect(await fetchHoldingsRaw(set.db, set.tenantId, UNKNOWN)).toEqual(oldHoldings)
+    expect(await fetchAssetRaw(set.db, set.tenantId, UNKNOWN)).toEqual(oldAsset)
+    // and the old fallback is not any of the new data
+    expect(oldHoldings).not.toEqual(D_CAPTURE)
+    expect(oldHoldings.holdings.some((h) => h.symbol?.startsWith('ZZD'))).toBe(false)
+  })
+
+  it.each([[[]], [['null-money']], [['over-100']]] as const)(
+    'modes %j: account D and the new asset ids do not return the new-set data',
+    async (modes) => {
+      const ctx = await boot([...modes])
+      for (const key of ['A', 'B', 'C', 'D'] as const) {
+        const got = await fetchHoldingsRaw(ctx.db, ctx.tenantId, ACCOUNT[key])
+        expect(got, key).not.toEqual(capture('get_holdings', `account-${key.toLowerCase()}`))
+      }
+      for (const [variant, assetId] of NEW_ASSETS) {
+        const got = await fetchAssetRaw(ctx.db, ctx.tenantId, assetId)
+        expect(got, variant).not.toEqual(capture('get_asset', variant))
+        expect(got.asset.assetId, variant).not.toBe(assetId)
+      }
+    },
+  )
 })
