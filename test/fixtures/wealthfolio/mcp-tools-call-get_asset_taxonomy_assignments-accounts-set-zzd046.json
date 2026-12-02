@@ -1,0 +1,82 @@
+{
+  "note": "Taxonomy assignments for ZZD046; assetQuery is the asset id, as the client sends it.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 131,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "00000000-0000-4000-8000-000000000346"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/129\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 131,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"00000000-0000-4000-8000-000000000346\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000346\",\"label\":\"ZZD046 - Synthetic Bulk Holding 046\",\"displayCode\":\"ZZD046\",\"symbol\":\"ZZD046\",\"name\":\"Synthetic Bulk Holding 046\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"currency\":\"EUR\",\"matchedBy\":\"asset_id\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000001096\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"EQUITY\",\"categoryName\":\"Equity\",\"categoryKey\":\"EQUITY\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000001097\",\"taxonomyId\":\"instrument_type\",\"taxonomyName\":\"Instrument Type\",\"categoryId\":\"STOCK_COMMON\",\"categoryName\":\"Stock\",\"categoryKey\":\"STOCK_COMMON\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "00000000-0000-4000-8000-000000000346",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000346",
+            "label": "ZZD046 - Synthetic Bulk Holding 046",
+            "displayCode": "ZZD046",
+            "symbol": "ZZD046",
+            "name": "Synthetic Bulk Holding 046",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "currency": "EUR",
+            "matchedBy": "asset_id"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000001096",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "EQUITY",
+              "categoryName": "Equity",
+              "categoryKey": "EQUITY",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000001097",
+              "taxonomyId": "instrument_type",
+              "taxonomyName": "Instrument Type",
+              "categoryId": "STOCK_COMMON",
+              "categoryName": "Stock",
+              "categoryKey": "STOCK_COMMON",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

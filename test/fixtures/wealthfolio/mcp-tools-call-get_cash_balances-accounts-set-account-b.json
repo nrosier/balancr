@@ -1,0 +1,66 @@
+{
+  "note": "Account B only.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 234,
+      "method": "tools/call",
+      "params": {
+        "name": "get_cash_balances",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000202"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/232\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 234,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"accounts\":[{\"accountId\":\"00000000-0000-4000-8000-000000000202\",\"accountName\":\"Synthetic Account B\",\"accountCurrency\":\"USD\",\"balances\":[{\"currency\":\"USD\",\"amount\":-1089.58}],\"status\":\"ready\",\"totalAccountCurrency\":-1089.58,\"totalBaseCurrency\":-991.5178}],\"grandTotalBase\":-991.5178,\"baseCurrency\":\"EUR\"}"
+          }
+        ],
+        "structuredContent": {
+          "accounts": [
+            {
+              "accountId": "00000000-0000-4000-8000-000000000202",
+              "accountName": "Synthetic Account B",
+              "accountCurrency": "USD",
+              "balances": [
+                {
+                  "currency": "USD",
+                  "amount": -1089.58
+                }
+              ],
+              "status": "ready",
+              "totalAccountCurrency": -1089.58,
+              "totalBaseCurrency": -991.5178
+            }
+          ],
+          "grandTotalBase": -991.5178,
+          "baseCurrency": "EUR"
+        },
+        "isError": false
+      }
+    }
+  }
+}

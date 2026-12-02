@@ -27,6 +27,10 @@
  *   huge-length       every `/mcp` reply declares a `content-length` above any sane cap
  *                     and sends one byte, then waits; the client must not wait for the rest.
  *   text-only         drop `structuredContent`, keeping the double-encoded `content[0].text`.
+ *   accounts-set      the coherent per-account set (#657 PR-4C, captures named `*accounts-set*`).
+ *                     A `tools/call` whose arguments exactly match one of those captures gets
+ *                     it; any other call falls through to the normal lookup below. Those
+ *                     captures are never served in any other mode.
  *
  * Run: `npm run fake:wealthfolio`. Port defaults to 4334, override with
  * `FAKE_WEALTHFOLIO_PORT`. Any non-empty bearer token is accepted unless `pat` is set.
@@ -53,6 +57,7 @@ export const FAKE_MODES = [
   'text-only',
   'streaming-endless',
   'huge-length',
+  'accounts-set',
 ] as const
 export type FakeMode = (typeof FAKE_MODES)[number]
 
@@ -121,6 +126,10 @@ function loadCaptures(): Capture[] {
     })
 }
 
+/** Captures of the `accounts-set` family (#657 PR-4C). Only the `accounts-set` mode serves them. */
+const ACCOUNTS_SET = 'accounts-set'
+const isAccountsSet = (c: Capture): boolean => c.name.includes(ACCOUNTS_SET)
+
 const sameArgs = (a: Json, b: Json): boolean => {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)])
   return [...keys].every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]))
@@ -147,7 +156,10 @@ export async function startFakeWealthfolio(options: FakeOptions = {}): Promise<F
    */
   const EDGE = /null-money|incomplete-valuation|over-100/
   const exact = (tool: string, args: Json): Capture | undefined =>
-    captures.find((c) => c.tool === tool && !EDGE.test(c.name) && sameArgs(c.args, args))
+    captures.find((c) => c.tool === tool && !EDGE.test(c.name) && !isAccountsSet(c) && sameArgs(c.args, args))
+  /** The `accounts-set` capture with exactly these arguments, if the mode is on. */
+  const accountsSetExact = (tool: string, args: Json): Capture | undefined =>
+    captures.find((c) => c.tool === tool && isAccountsSet(c) && sameArgs(c.args, args))
 
   const toolsListResult = pick(readJson('mcp-tools-list.json'), 'response', 'body', 'result') as Json
   const sessionlessToolsListResult = pick(
@@ -198,6 +210,10 @@ export async function startFakeWealthfolio(options: FakeOptions = {}): Promise<F
 
   /** The capture that answers this call, by mode and arguments. */
   function answer(tool: string, args: Json): unknown {
+    if (modes.has('accounts-set')) {
+      const setAnswer = accountsSetExact(tool, args)
+      if (setAnswer !== undefined) return setAnswer.result
+    }
     const nullMoney = modes.has('null-money')
     const hasAccount = typeof args['accountId'] === 'string'
     const direct = exact(tool, args)?.result

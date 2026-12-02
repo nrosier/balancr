@@ -1,0 +1,86 @@
+{
+  "note": "get_asset for ZZD064, by assetId.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 26,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset",
+        "arguments": {
+          "assetId": "00000000-0000-4000-8000-000000000364"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/24\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 26,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"matchedBy\":\"asset_id\",\"asset\":{\"assetId\":\"00000000-0000-4000-8000-000000000364\",\"kind\":\"INVESTMENT\",\"name\":\"Synthetic Bulk Holding 064\",\"displayCode\":\"ZZD064\",\"symbol\":\"ZZD064\",\"exchangeMic\":null,\"instrumentType\":\"EQUITY\",\"isActive\":true,\"quoteMode\":\"MANUAL\",\"quoteCurrency\":\"EUR\",\"preferredProvider\":null},\"latestQuote\":{\"date\":\"2026-04-09\",\"close\":9.0,\"currency\":\"EUR\",\"source\":\"MANUAL\",\"isStale\":true,\"effectiveMarketDate\":\"2026-12-02\"},\"quoteSources\":[{\"source\":\"MANUAL\",\"currency\":\"EUR\",\"count\":1,\"firstDate\":\"2026-04-09\",\"lastDate\":\"2026-04-09\"}],\"holdings\":[{\"accountId\":\"00000000-0000-4000-8000-000000000204\",\"accountName\":\"Synthetic Account D\",\"quantity\":2.0}]}"
+          }
+        ],
+        "structuredContent": {
+          "matchedBy": "asset_id",
+          "asset": {
+            "assetId": "00000000-0000-4000-8000-000000000364",
+            "kind": "INVESTMENT",
+            "name": "Synthetic Bulk Holding 064",
+            "displayCode": "ZZD064",
+            "symbol": "ZZD064",
+            "exchangeMic": null,
+            "instrumentType": "EQUITY",
+            "isActive": true,
+            "quoteMode": "MANUAL",
+            "quoteCurrency": "EUR",
+            "preferredProvider": null
+          },
+          "latestQuote": {
+            "date": "2026-04-09",
+            "close": 9,
+            "currency": "EUR",
+            "source": "MANUAL",
+            "isStale": true,
+            "effectiveMarketDate": "2026-12-02"
+          },
+          "quoteSources": [
+            {
+              "source": "MANUAL",
+              "currency": "EUR",
+              "count": 1,
+              "firstDate": "2026-04-09",
+              "lastDate": "2026-04-09"
+            }
+          ],
+          "holdings": [
+            {
+              "accountId": "00000000-0000-4000-8000-000000000204",
+              "accountName": "Synthetic Account D",
+              "quantity": 2
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

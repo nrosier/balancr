@@ -1,0 +1,2354 @@
+{
+  "note": "Account B, the 400-day window ending on the capture date.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 240,
+      "method": "tools/call",
+      "params": {
+        "name": "get_valuation_history",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000202",
+          "startDate": "2025-10-29",
+          "endDate": "2026-12-02"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/238\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 240,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"valuations\":[{\"date\":\"2025-11-15\",\"totalValue\":171.94000483,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-16\",\"totalValue\":172.18600512,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-17\",\"totalValue\":172.18600512,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-18\",\"totalValue\":172.55400419,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-19\",\"totalValue\":172.69400358,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-20\",\"totalValue\":173.30000401,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-21\",\"totalValue\":173.39199781,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-22\",\"totalValue\":173.39199781,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-23\",\"totalValue\":173.79800081,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-24\",\"totalValue\":173.79800081,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-25\",\"totalValue\":173.60999584,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-26\",\"totalValue\":172.93800116,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-27\",\"totalValue\":172.38199711,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-28\",\"totalValue\":172.4159956,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-29\",\"totalValue\":172.4159956,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-11-30\",\"totalValue\":172.39199877,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-01\",\"totalValue\":172.39199877,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-02\",\"totalValue\":172.30000496,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-03\",\"totalValue\":172.00000286,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-04\",\"totalValue\":171.42599821,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-05\",\"totalValue\":171.78000212,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-06\",\"totalValue\":171.78000212,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-07\",\"totalValue\":171.81799412,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-08\",\"totalValue\":171.81799412,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-09\",\"totalValue\":171.80000544,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-10\",\"totalValue\":171.99399471,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-11\",\"totalValue\":170.92200518,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-12\",\"totalValue\":170.36600113,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-13\",\"totalValue\":170.36600113,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-14\",\"totalValue\":170.39200068,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-15\",\"totalValue\":170.39200068,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-16\",\"totalValue\":170.14600039,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-17\",\"totalValue\":170.22000551,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-18\",\"totalValue\":170.3240037,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-19\",\"totalValue\":170.56599855,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-20\",\"totalValue\":170.56599855,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-21\",\"totalValue\":170.8220005,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-22\",\"totalValue\":170.8220005,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-23\",\"totalValue\":169.98200417,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-24\",\"totalValue\":169.55599785,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-25\",\"totalValue\":169.55599785,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-26\",\"totalValue\":169.70200539,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-27\",\"totalValue\":169.70200539,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-28\",\"totalValue\":169.88400221,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-29\",\"totalValue\":169.88400221,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-30\",\"totalValue\":169.88199949,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2025-12-31\",\"totalValue\":170.25200129,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-01\",\"totalValue\":170.25200129,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-02\",\"totalValue\":170.20599842,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-03\",\"totalValue\":170.20599842,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-04\",\"totalValue\":170.87199688,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-05\",\"totalValue\":170.87199688,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-06\",\"totalValue\":170.72199583,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-07\",\"totalValue\":171.11200094,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-08\",\"totalValue\":171.28000259,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-09\",\"totalValue\":171.55799866,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-10\",\"totalValue\":171.55799866,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-11\",\"totalValue\":172.06200361,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-12\",\"totalValue\":172.06200361,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-13\",\"totalValue\":171.42399549,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-14\",\"totalValue\":171.78399563,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-15\",\"totalValue\":171.72800303,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-16\",\"totalValue\":172.28000164,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-17\",\"totalValue\":172.28000164,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-18\",\"totalValue\":172.04400301,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-19\",\"totalValue\":172.04400301,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-20\",\"totalValue\":173.65544437,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-21\",\"totalValue\":172.34166321,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-22\",\"totalValue\":173.15215675,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-23\",\"totalValue\":171.94954799,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-24\",\"totalValue\":171.94954799,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-25\",\"totalValue\":170.44375711,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-26\",\"totalValue\":170.44375711,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-27\",\"totalValue\":170.18504154,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-28\",\"totalValue\":168.18607072,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-29\",\"totalValue\":168.74594447,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-30\",\"totalValue\":168.91572694,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-01-31\",\"totalValue\":168.91572694,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-01\",\"totalValue\":170.57715676,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-02\",\"totalValue\":170.57715676,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-03\",\"totalValue\":171.30680093,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-04\",\"totalValue\":171.0541572,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-05\",\"totalValue\":171.26435833,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-06\",\"totalValue\":171.60998305,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-07\",\"totalValue\":171.60998305,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-08\",\"totalValue\":170.91469776,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-09\",\"totalValue\":170.91469776,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-10\",\"totalValue\":169.79090238,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-11\",\"totalValue\":169.99706766,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-12\",\"totalValue\":170.19110133,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-13\",\"totalValue\":170.30024978,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-14\",\"totalValue\":170.30024978,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-15\",\"totalValue\":170.3143933,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-16\",\"totalValue\":170.3143933,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-17\",\"totalValue\":170.56704909,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-18\",\"totalValue\":170.53875,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-19\",\"totalValue\":171.45030826,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-20\",\"totalValue\":173.13929493,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-21\",\"totalValue\":173.13929493,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-22\",\"totalValue\":172.17953443,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-23\",\"totalValue\":172.17953443,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-24\",\"totalValue\":172.77657758,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-25\",\"totalValue\":173.04963582,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-26\",\"totalValue\":172.46481118,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-27\",\"totalValue\":172.64208892,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-02-28\",\"totalValue\":172.64208892,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-01\",\"totalValue\":173.2819333,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-02\",\"totalValue\":176.85352932,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-03\",\"totalValue\":177.79355352,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-04\",\"totalValue\":179.0954411,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-05\",\"totalValue\":178.73566024,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-06\",\"totalValue\":179.15991258,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-07\",\"totalValue\":179.15991258,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-08\",\"totalValue\":180.47844797,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-09\",\"totalValue\":180.47844797,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-10\",\"totalValue\":179.01849927,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-11\",\"totalValue\":179.11000638,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-12\",\"totalValue\":180.16649079,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-13\",\"totalValue\":180.50340107,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-14\",\"totalValue\":180.50340107,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-15\",\"totalValue\":181.86976014,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-16\",\"totalValue\":181.86976014,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-17\",\"totalValue\":180.85071158,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-18\",\"totalValue\":180.22472709,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-19\",\"totalValue\":181.40390689,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-20\",\"totalValue\":179.6320134,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-21\",\"totalValue\":179.6320134,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-22\",\"totalValue\":179.90236968,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-23\",\"totalValue\":179.90236968,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-24\",\"totalValue\":179.17447786,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-25\",\"totalValue\":179.05800525,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-26\",\"totalValue\":179.88156923,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-27\",\"totalValue\":180.29335123,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-28\",\"totalValue\":180.29335123,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-29\",\"totalValue\":180.96925432,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-30\",\"totalValue\":181.47462595,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-03-31\",\"totalValue\":179.68400214,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-01\",\"totalValue\":179.43028126,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-02\",\"totalValue\":180.18936137,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-03\",\"totalValue\":180.18936137,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-04\",\"totalValue\":180.68641529,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-05\",\"totalValue\":180.68641529,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-06\",\"totalValue\":180.19769146,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-07\",\"totalValue\":177.95576728,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-08\",\"totalValue\":178.37171432,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-09\",\"totalValue\":177.88506063,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-10\",\"totalValue\":177.88506063,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-11\",\"totalValue\":178.1304638,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-12\",\"totalValue\":178.1304638,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-13\",\"totalValue\":176.71210361,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-14\",\"totalValue\":176.25458045,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-15\",\"totalValue\":176.10900209,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-16\",\"totalValue\":176.50413628,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-17\",\"totalValue\":176.50413628,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-18\",\"totalValue\":177.12805065,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-19\",\"totalValue\":177.12805065,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-20\",\"totalValue\":179.27949719,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-21\",\"totalValue\":179.89218112,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-22\",\"totalValue\":180.47951599,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-23\",\"totalValue\":180.82177226,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-24\",\"totalValue\":180.82177226,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-25\",\"totalValue\":180.47316928,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-26\",\"totalValue\":180.47316928,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-27\",\"totalValue\":180.21119131,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-28\",\"totalValue\":180.29781631,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-29\",\"totalValue\":180.80909144,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-04-30\",\"totalValue\":180.1245789,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-01\",\"totalValue\":180.1245789,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-02\",\"totalValue\":180.16260877,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-03\",\"totalValue\":180.16260877,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-04\",\"totalValue\":180.69711739,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-05\",\"totalValue\":180.32951207,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-06\",\"totalValue\":179.84358599,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-07\",\"totalValue\":180.08654903,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-08\",\"totalValue\":180.08654903,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-09\",\"totalValue\":179.51611352,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-10\",\"totalValue\":179.51611352,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-11\",\"totalValue\":179.34710725,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-12\",\"totalValue\":180.02738865,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-13\",\"totalValue\":180.32528093,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-14\",\"totalValue\":181.15979739,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-15\",\"totalValue\":181.15979739,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-16\",\"totalValue\":181.9034703,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-17\",\"totalValue\":181.9034703,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-18\",\"totalValue\":181.26755289,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-19\",\"totalValue\":182.01755992,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-20\",\"totalValue\":187.20314411,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-21\",\"totalValue\":187.27061023,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-22\",\"totalValue\":187.27061023,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-23\",\"totalValue\":186.93111335,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-24\",\"totalValue\":186.93111335,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-25\",\"totalValue\":187.00946278,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-26\",\"totalValue\":187.01816683,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-27\",\"totalValue\":187.3228475,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-28\",\"totalValue\":186.76136492,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-29\",\"totalValue\":186.76136492,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-30\",\"totalValue\":186.82447252,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-05-31\",\"totalValue\":186.82447252,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-01\",\"totalValue\":187.03993344,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-02\",\"totalValue\":187.25538138,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-03\",\"totalValue\":187.45995899,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-04\",\"totalValue\":187.40772172,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-05\",\"totalValue\":187.40772172,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-06\",\"totalValue\":188.87237598,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-07\",\"totalValue\":188.87237598,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-08\",\"totalValue\":188.77661846,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-09\",\"totalValue\":188.66345283,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-10\",\"totalValue\":188.65909432,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-11\",\"totalValue\":188.00185422,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-12\",\"totalValue\":188.00185422,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-13\",\"totalValue\":187.56224131,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-14\",\"totalValue\":187.56224131,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-15\",\"totalValue\":187.70587759,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-16\",\"totalValue\":187.45124197,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-17\",\"totalValue\":189.12264012,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-18\",\"totalValue\":189.92787503,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-19\",\"totalValue\":189.92787503,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-20\",\"totalValue\":194.17656001,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-21\",\"totalValue\":194.17656001,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-22\",\"totalValue\":194.78197725,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-23\",\"totalValue\":195.59662522,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-24\",\"totalValue\":196.03287746,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-25\",\"totalValue\":195.90379148,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-26\",\"totalValue\":195.90379148,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-27\",\"totalValue\":195.49201648,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-28\",\"totalValue\":195.49201648,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-29\",\"totalValue\":194.8687952,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-06-30\",\"totalValue\":195.01791405,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-01\",\"totalValue\":195.62333129,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-02\",\"totalValue\":194.85766435,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-03\",\"totalValue\":194.85766435,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-04\",\"totalValue\":194.60169468,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-05\",\"totalValue\":194.60169468,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-06\",\"totalValue\":194.53269404,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-07\",\"totalValue\":195.18040584,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-08\",\"totalValue\":194.8687952,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-09\",\"totalValue\":194.67513969,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-10\",\"totalValue\":194.67513969,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-11\",\"totalValue\":195.169275,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-12\",\"totalValue\":195.169275,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-13\",\"totalValue\":195.51427818,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-14\",\"totalValue\":194.82427181,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-15\",\"totalValue\":194.04968959,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-16\",\"totalValue\":194.48372628,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-17\",\"totalValue\":194.48372628,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-18\",\"totalValue\":194.77307523,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-19\",\"totalValue\":194.77307523,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-20\",\"totalValue\":202.29228713,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-21\",\"totalValue\":202.54636599,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-22\",\"totalValue\":202.40546959,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-23\",\"totalValue\":203.026796,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-24\",\"totalValue\":203.026796,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-25\",\"totalValue\":202.70342541,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-26\",\"totalValue\":202.70342541,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-27\",\"totalValue\":203.15845442,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-28\",\"totalValue\":202.85355979,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-29\",\"totalValue\":201.42610607,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-30\",\"totalValue\":200.44213045,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-07-31\",\"totalValue\":200.44213045,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-01\",\"totalValue\":200.08642004,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-02\",\"totalValue\":204.67754493,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-03\",\"totalValue\":205.32967609,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-04\",\"totalValue\":204.88312011,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-05\",\"totalValue\":204.44126797,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-06\",\"totalValue\":205.02015145,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-07\",\"totalValue\":205.02015145,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-08\",\"totalValue\":204.45781595,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-09\",\"totalValue\":204.45781595,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-10\",\"totalValue\":204.63501311,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-11\",\"totalValue\":204.68227695,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-12\",\"totalValue\":204.92563785,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-13\",\"totalValue\":204.83113833,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-14\",\"totalValue\":204.83113833,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-15\",\"totalValue\":204.14827722,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-16\",\"totalValue\":204.14827722,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-17\",\"totalValue\":203.99233189,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-18\",\"totalValue\":204.0514117,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-19\",\"totalValue\":202.40217684,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-20\",\"totalValue\":207.80569576,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-21\",\"totalValue\":207.80569576,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-22\",\"totalValue\":207.91742752,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-23\",\"totalValue\":207.91742752,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-24\",\"totalValue\":208.15302258,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-25\",\"totalValue\":208.03885872,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-26\",\"totalValue\":208.39346735,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-27\",\"totalValue\":208.3667577,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-28\",\"totalValue\":208.3667577,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-29\",\"totalValue\":209.57872444,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-30\",\"totalValue\":209.57872444,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-08-31\",\"totalValue\":209.06138237,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-01\",\"totalValue\":209.45971087,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-02\",\"totalValue\":209.64430424,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-03\",\"totalValue\":208.86950718,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-04\",\"totalValue\":208.86950718,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-05\",\"totalValue\":209.12696217,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-06\",\"totalValue\":209.12696217,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-07\",\"totalValue\":208.88165319,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-08\",\"totalValue\":208.88651739,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-09\",\"totalValue\":208.76993591,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-10\",\"totalValue\":209.19982378,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-11\",\"totalValue\":209.19982378,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-12\",\"totalValue\":209.48885262,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-13\",\"totalValue\":209.48885262,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-14\",\"totalValue\":210.31221926,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-15\",\"totalValue\":210.51137627,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-16\",\"totalValue\":211.75493134,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-17\",\"totalValue\":211.64076748,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-18\",\"totalValue\":211.64076748,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-19\",\"totalValue\":211.57277006,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-20\",\"totalValue\":216.18960011,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-21\",\"totalValue\":216.47501009,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-22\",\"totalValue\":216.79019774,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-23\",\"totalValue\":218.04846316,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-24\",\"totalValue\":218.18497002,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-25\",\"totalValue\":218.18497002,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-26\",\"totalValue\":218.12291472,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-27\",\"totalValue\":218.12291472,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-28\",\"totalValue\":218.22467357,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-29\",\"totalValue\":218.83768226,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-09-30\",\"totalValue\":219.1007553,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-01\",\"totalValue\":220.60719753,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-02\",\"totalValue\":220.60719753,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-03\",\"totalValue\":220.51537936,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-04\",\"totalValue\":220.51537936,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-05\",\"totalValue\":221.25246905,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-06\",\"totalValue\":220.53523113,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-07\",\"totalValue\":221.56270115,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-08\",\"totalValue\":221.33189096,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-09\",\"totalValue\":221.33189096,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-10\",\"totalValue\":221.49569031,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-11\",\"totalValue\":221.49569031,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-12\",\"totalValue\":222.37921275,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-13\",\"totalValue\":221.50064586,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-14\",\"totalValue\":221.68678216,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-15\",\"totalValue\":221.32940579,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-16\",\"totalValue\":221.32940579,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-17\",\"totalValue\":221.08618453,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-18\",\"totalValue\":221.08618453,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-19\",\"totalValue\":221.27729117,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-20\",\"totalValue\":228.5435094,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-21\",\"totalValue\":228.38185859,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-22\",\"totalValue\":228.65126641,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-23\",\"totalValue\":228.65126641,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-24\",\"totalValue\":228.65126641,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-25\",\"totalValue\":228.73080718,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-26\",\"totalValue\":228.73080718,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-27\",\"totalValue\":229.62626398,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-28\",\"totalValue\":230.53713648,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-29\",\"totalValue\":229.99830554,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-30\",\"totalValue\":229.44153548,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-10-31\",\"totalValue\":229.44153548,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-01\",\"totalValue\":229.97521257,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-02\",\"totalValue\":229.97521257,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-03\",\"totalValue\":229.25166842,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-04\",\"totalValue\":228.94119793,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-05\",\"totalValue\":228.37672002,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-06\",\"totalValue\":228.51270857,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-07\",\"totalValue\":228.51270857,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-08\",\"totalValue\":230.17278748,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-09\",\"totalValue\":230.17278748,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-10\",\"totalValue\":228.63074272,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-11\",\"totalValue\":229.72634372,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-12\",\"totalValue\":231.25298807,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-13\",\"totalValue\":232.19463081,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-14\",\"totalValue\":232.19463081,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-15\",\"totalValue\":232.72832319,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-16\",\"totalValue\":232.72832319,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-17\",\"totalValue\":233.2928011,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-18\",\"totalValue\":233.40569668,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-19\",\"totalValue\":233.84957115,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-20\",\"totalValue\":245.4938783,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-21\",\"totalValue\":245.4938783,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-22\",\"totalValue\":245.45349265,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-23\",\"totalValue\":245.45349265,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-24\",\"totalValue\":246.88077872,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-25\",\"totalValue\":245.66084633,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-26\",\"totalValue\":245.48580438,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-27\",\"totalValue\":245.44002542,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-28\",\"totalValue\":245.44002542,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-29\",\"totalValue\":246.31255453,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-11-30\",\"totalValue\":246.31255453,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-12-01\",\"totalValue\":247.45168352,\"netContribution\":171.94000483,\"currency\":\"EUR\"},{\"date\":\"2026-12-02\",\"totalValue\":245.063,\"netContribution\":171.94000483,\"currency\":\"EUR\"}],\"accountScope\":\"00000000-0000-4000-8000-000000000202\",\"currency\":\"EUR\",\"startDate\":\"2025-10-29\",\"endDate\":\"2026-12-02\"}"
+          }
+        ],
+        "structuredContent": {
+          "valuations": [
+            {
+              "date": "2025-11-15",
+              "totalValue": 171.94000483,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-16",
+              "totalValue": 172.18600512,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-17",
+              "totalValue": 172.18600512,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-18",
+              "totalValue": 172.55400419,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-19",
+              "totalValue": 172.69400358,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-20",
+              "totalValue": 173.30000401,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-21",
+              "totalValue": 173.39199781,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-22",
+              "totalValue": 173.39199781,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-23",
+              "totalValue": 173.79800081,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-24",
+              "totalValue": 173.79800081,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-25",
+              "totalValue": 173.60999584,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-26",
+              "totalValue": 172.93800116,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-27",
+              "totalValue": 172.38199711,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-28",
+              "totalValue": 172.4159956,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-29",
+              "totalValue": 172.4159956,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-11-30",
+              "totalValue": 172.39199877,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-01",
+              "totalValue": 172.39199877,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-02",
+              "totalValue": 172.30000496,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-03",
+              "totalValue": 172.00000286,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-04",
+              "totalValue": 171.42599821,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-05",
+              "totalValue": 171.78000212,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-06",
+              "totalValue": 171.78000212,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-07",
+              "totalValue": 171.81799412,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-08",
+              "totalValue": 171.81799412,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-09",
+              "totalValue": 171.80000544,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-10",
+              "totalValue": 171.99399471,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-11",
+              "totalValue": 170.92200518,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-12",
+              "totalValue": 170.36600113,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-13",
+              "totalValue": 170.36600113,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-14",
+              "totalValue": 170.39200068,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-15",
+              "totalValue": 170.39200068,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-16",
+              "totalValue": 170.14600039,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-17",
+              "totalValue": 170.22000551,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-18",
+              "totalValue": 170.3240037,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-19",
+              "totalValue": 170.56599855,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-20",
+              "totalValue": 170.56599855,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-21",
+              "totalValue": 170.8220005,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-22",
+              "totalValue": 170.8220005,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-23",
+              "totalValue": 169.98200417,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-24",
+              "totalValue": 169.55599785,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-25",
+              "totalValue": 169.55599785,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-26",
+              "totalValue": 169.70200539,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-27",
+              "totalValue": 169.70200539,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-28",
+              "totalValue": 169.88400221,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-29",
+              "totalValue": 169.88400221,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-30",
+              "totalValue": 169.88199949,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2025-12-31",
+              "totalValue": 170.25200129,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-01",
+              "totalValue": 170.25200129,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-02",
+              "totalValue": 170.20599842,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-03",
+              "totalValue": 170.20599842,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-04",
+              "totalValue": 170.87199688,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-05",
+              "totalValue": 170.87199688,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-06",
+              "totalValue": 170.72199583,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-07",
+              "totalValue": 171.11200094,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-08",
+              "totalValue": 171.28000259,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-09",
+              "totalValue": 171.55799866,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-10",
+              "totalValue": 171.55799866,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-11",
+              "totalValue": 172.06200361,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-12",
+              "totalValue": 172.06200361,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-13",
+              "totalValue": 171.42399549,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-14",
+              "totalValue": 171.78399563,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-15",
+              "totalValue": 171.72800303,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-16",
+              "totalValue": 172.28000164,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-17",
+              "totalValue": 172.28000164,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-18",
+              "totalValue": 172.04400301,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-19",
+              "totalValue": 172.04400301,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-20",
+              "totalValue": 173.65544437,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-21",
+              "totalValue": 172.34166321,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-22",
+              "totalValue": 173.15215675,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-23",
+              "totalValue": 171.94954799,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-24",
+              "totalValue": 171.94954799,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-25",
+              "totalValue": 170.44375711,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-26",
+              "totalValue": 170.44375711,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-27",
+              "totalValue": 170.18504154,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-28",
+              "totalValue": 168.18607072,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-29",
+              "totalValue": 168.74594447,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-30",
+              "totalValue": 168.91572694,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-01-31",
+              "totalValue": 168.91572694,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-01",
+              "totalValue": 170.57715676,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-02",
+              "totalValue": 170.57715676,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-03",
+              "totalValue": 171.30680093,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-04",
+              "totalValue": 171.0541572,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-05",
+              "totalValue": 171.26435833,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-06",
+              "totalValue": 171.60998305,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-07",
+              "totalValue": 171.60998305,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-08",
+              "totalValue": 170.91469776,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-09",
+              "totalValue": 170.91469776,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-10",
+              "totalValue": 169.79090238,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-11",
+              "totalValue": 169.99706766,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-12",
+              "totalValue": 170.19110133,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-13",
+              "totalValue": 170.30024978,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-14",
+              "totalValue": 170.30024978,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-15",
+              "totalValue": 170.3143933,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-16",
+              "totalValue": 170.3143933,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-17",
+              "totalValue": 170.56704909,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-18",
+              "totalValue": 170.53875,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-19",
+              "totalValue": 171.45030826,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-20",
+              "totalValue": 173.13929493,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-21",
+              "totalValue": 173.13929493,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-22",
+              "totalValue": 172.17953443,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-23",
+              "totalValue": 172.17953443,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-24",
+              "totalValue": 172.77657758,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-25",
+              "totalValue": 173.04963582,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-26",
+              "totalValue": 172.46481118,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-27",
+              "totalValue": 172.64208892,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-02-28",
+              "totalValue": 172.64208892,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-01",
+              "totalValue": 173.2819333,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-02",
+              "totalValue": 176.85352932,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-03",
+              "totalValue": 177.79355352,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-04",
+              "totalValue": 179.0954411,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-05",
+              "totalValue": 178.73566024,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-06",
+              "totalValue": 179.15991258,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-07",
+              "totalValue": 179.15991258,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-08",
+              "totalValue": 180.47844797,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-09",
+              "totalValue": 180.47844797,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-10",
+              "totalValue": 179.01849927,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-11",
+              "totalValue": 179.11000638,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-12",
+              "totalValue": 180.16649079,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-13",
+              "totalValue": 180.50340107,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-14",
+              "totalValue": 180.50340107,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-15",
+              "totalValue": 181.86976014,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-16",
+              "totalValue": 181.86976014,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-17",
+              "totalValue": 180.85071158,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-18",
+              "totalValue": 180.22472709,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-19",
+              "totalValue": 181.40390689,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-20",
+              "totalValue": 179.6320134,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-21",
+              "totalValue": 179.6320134,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-22",
+              "totalValue": 179.90236968,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-23",
+              "totalValue": 179.90236968,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-24",
+              "totalValue": 179.17447786,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-25",
+              "totalValue": 179.05800525,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-26",
+              "totalValue": 179.88156923,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-27",
+              "totalValue": 180.29335123,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-28",
+              "totalValue": 180.29335123,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-29",
+              "totalValue": 180.96925432,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-30",
+              "totalValue": 181.47462595,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-31",
+              "totalValue": 179.68400214,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-01",
+              "totalValue": 179.43028126,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-02",
+              "totalValue": 180.18936137,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-03",
+              "totalValue": 180.18936137,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-04",
+              "totalValue": 180.68641529,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-05",
+              "totalValue": 180.68641529,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-06",
+              "totalValue": 180.19769146,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-07",
+              "totalValue": 177.95576728,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-08",
+              "totalValue": 178.37171432,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-09",
+              "totalValue": 177.88506063,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-10",
+              "totalValue": 177.88506063,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-11",
+              "totalValue": 178.1304638,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-12",
+              "totalValue": 178.1304638,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-13",
+              "totalValue": 176.71210361,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-14",
+              "totalValue": 176.25458045,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-15",
+              "totalValue": 176.10900209,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-16",
+              "totalValue": 176.50413628,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-17",
+              "totalValue": 176.50413628,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-18",
+              "totalValue": 177.12805065,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-19",
+              "totalValue": 177.12805065,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-20",
+              "totalValue": 179.27949719,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-21",
+              "totalValue": 179.89218112,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-22",
+              "totalValue": 180.47951599,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-23",
+              "totalValue": 180.82177226,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-24",
+              "totalValue": 180.82177226,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-25",
+              "totalValue": 180.47316928,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-26",
+              "totalValue": 180.47316928,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-27",
+              "totalValue": 180.21119131,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-28",
+              "totalValue": 180.29781631,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-29",
+              "totalValue": 180.80909144,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-30",
+              "totalValue": 180.1245789,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-01",
+              "totalValue": 180.1245789,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-02",
+              "totalValue": 180.16260877,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-03",
+              "totalValue": 180.16260877,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-04",
+              "totalValue": 180.69711739,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-05",
+              "totalValue": 180.32951207,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-06",
+              "totalValue": 179.84358599,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-07",
+              "totalValue": 180.08654903,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-08",
+              "totalValue": 180.08654903,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-09",
+              "totalValue": 179.51611352,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-10",
+              "totalValue": 179.51611352,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-11",
+              "totalValue": 179.34710725,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-12",
+              "totalValue": 180.02738865,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-13",
+              "totalValue": 180.32528093,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-14",
+              "totalValue": 181.15979739,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-15",
+              "totalValue": 181.15979739,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-16",
+              "totalValue": 181.9034703,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-17",
+              "totalValue": 181.9034703,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-18",
+              "totalValue": 181.26755289,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-19",
+              "totalValue": 182.01755992,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-20",
+              "totalValue": 187.20314411,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-21",
+              "totalValue": 187.27061023,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-22",
+              "totalValue": 187.27061023,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-23",
+              "totalValue": 186.93111335,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-24",
+              "totalValue": 186.93111335,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-25",
+              "totalValue": 187.00946278,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-26",
+              "totalValue": 187.01816683,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-27",
+              "totalValue": 187.3228475,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-28",
+              "totalValue": 186.76136492,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-29",
+              "totalValue": 186.76136492,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-30",
+              "totalValue": 186.82447252,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-31",
+              "totalValue": 186.82447252,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-01",
+              "totalValue": 187.03993344,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-02",
+              "totalValue": 187.25538138,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-03",
+              "totalValue": 187.45995899,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-04",
+              "totalValue": 187.40772172,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-05",
+              "totalValue": 187.40772172,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-06",
+              "totalValue": 188.87237598,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-07",
+              "totalValue": 188.87237598,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-08",
+              "totalValue": 188.77661846,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-09",
+              "totalValue": 188.66345283,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-10",
+              "totalValue": 188.65909432,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-11",
+              "totalValue": 188.00185422,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-12",
+              "totalValue": 188.00185422,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-13",
+              "totalValue": 187.56224131,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-14",
+              "totalValue": 187.56224131,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-15",
+              "totalValue": 187.70587759,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-16",
+              "totalValue": 187.45124197,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-17",
+              "totalValue": 189.12264012,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-18",
+              "totalValue": 189.92787503,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-19",
+              "totalValue": 189.92787503,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-20",
+              "totalValue": 194.17656001,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-21",
+              "totalValue": 194.17656001,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-22",
+              "totalValue": 194.78197725,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-23",
+              "totalValue": 195.59662522,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-24",
+              "totalValue": 196.03287746,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-25",
+              "totalValue": 195.90379148,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-26",
+              "totalValue": 195.90379148,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-27",
+              "totalValue": 195.49201648,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-28",
+              "totalValue": 195.49201648,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-29",
+              "totalValue": 194.8687952,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-30",
+              "totalValue": 195.01791405,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-01",
+              "totalValue": 195.62333129,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-02",
+              "totalValue": 194.85766435,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-03",
+              "totalValue": 194.85766435,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-04",
+              "totalValue": 194.60169468,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-05",
+              "totalValue": 194.60169468,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-06",
+              "totalValue": 194.53269404,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-07",
+              "totalValue": 195.18040584,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-08",
+              "totalValue": 194.8687952,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-09",
+              "totalValue": 194.67513969,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-10",
+              "totalValue": 194.67513969,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-11",
+              "totalValue": 195.169275,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-12",
+              "totalValue": 195.169275,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-13",
+              "totalValue": 195.51427818,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-14",
+              "totalValue": 194.82427181,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-15",
+              "totalValue": 194.04968959,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-16",
+              "totalValue": 194.48372628,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-17",
+              "totalValue": 194.48372628,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-18",
+              "totalValue": 194.77307523,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-19",
+              "totalValue": 194.77307523,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-20",
+              "totalValue": 202.29228713,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-21",
+              "totalValue": 202.54636599,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-22",
+              "totalValue": 202.40546959,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-23",
+              "totalValue": 203.026796,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-24",
+              "totalValue": 203.026796,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-25",
+              "totalValue": 202.70342541,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-26",
+              "totalValue": 202.70342541,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-27",
+              "totalValue": 203.15845442,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-28",
+              "totalValue": 202.85355979,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-29",
+              "totalValue": 201.42610607,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-30",
+              "totalValue": 200.44213045,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-31",
+              "totalValue": 200.44213045,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-01",
+              "totalValue": 200.08642004,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-02",
+              "totalValue": 204.67754493,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-03",
+              "totalValue": 205.32967609,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-04",
+              "totalValue": 204.88312011,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-05",
+              "totalValue": 204.44126797,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-06",
+              "totalValue": 205.02015145,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-07",
+              "totalValue": 205.02015145,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-08",
+              "totalValue": 204.45781595,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-09",
+              "totalValue": 204.45781595,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-10",
+              "totalValue": 204.63501311,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-11",
+              "totalValue": 204.68227695,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-12",
+              "totalValue": 204.92563785,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-13",
+              "totalValue": 204.83113833,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-14",
+              "totalValue": 204.83113833,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-15",
+              "totalValue": 204.14827722,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-16",
+              "totalValue": 204.14827722,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-17",
+              "totalValue": 203.99233189,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-18",
+              "totalValue": 204.0514117,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-19",
+              "totalValue": 202.40217684,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-20",
+              "totalValue": 207.80569576,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-21",
+              "totalValue": 207.80569576,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-22",
+              "totalValue": 207.91742752,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-23",
+              "totalValue": 207.91742752,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-24",
+              "totalValue": 208.15302258,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-25",
+              "totalValue": 208.03885872,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-26",
+              "totalValue": 208.39346735,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-27",
+              "totalValue": 208.3667577,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-28",
+              "totalValue": 208.3667577,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-29",
+              "totalValue": 209.57872444,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-30",
+              "totalValue": 209.57872444,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-31",
+              "totalValue": 209.06138237,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-01",
+              "totalValue": 209.45971087,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-02",
+              "totalValue": 209.64430424,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-03",
+              "totalValue": 208.86950718,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-04",
+              "totalValue": 208.86950718,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-05",
+              "totalValue": 209.12696217,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-06",
+              "totalValue": 209.12696217,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-07",
+              "totalValue": 208.88165319,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-08",
+              "totalValue": 208.88651739,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-09",
+              "totalValue": 208.76993591,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-10",
+              "totalValue": 209.19982378,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-11",
+              "totalValue": 209.19982378,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-12",
+              "totalValue": 209.48885262,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-13",
+              "totalValue": 209.48885262,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-14",
+              "totalValue": 210.31221926,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-15",
+              "totalValue": 210.51137627,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-16",
+              "totalValue": 211.75493134,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-17",
+              "totalValue": 211.64076748,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-18",
+              "totalValue": 211.64076748,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-19",
+              "totalValue": 211.57277006,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-20",
+              "totalValue": 216.18960011,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-21",
+              "totalValue": 216.47501009,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-22",
+              "totalValue": 216.79019774,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-23",
+              "totalValue": 218.04846316,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-24",
+              "totalValue": 218.18497002,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-25",
+              "totalValue": 218.18497002,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-26",
+              "totalValue": 218.12291472,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-27",
+              "totalValue": 218.12291472,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-28",
+              "totalValue": 218.22467357,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-29",
+              "totalValue": 218.83768226,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-30",
+              "totalValue": 219.1007553,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-01",
+              "totalValue": 220.60719753,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-02",
+              "totalValue": 220.60719753,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-03",
+              "totalValue": 220.51537936,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-04",
+              "totalValue": 220.51537936,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-05",
+              "totalValue": 221.25246905,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-06",
+              "totalValue": 220.53523113,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-07",
+              "totalValue": 221.56270115,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-08",
+              "totalValue": 221.33189096,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-09",
+              "totalValue": 221.33189096,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-10",
+              "totalValue": 221.49569031,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-11",
+              "totalValue": 221.49569031,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-12",
+              "totalValue": 222.37921275,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-13",
+              "totalValue": 221.50064586,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-14",
+              "totalValue": 221.68678216,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-15",
+              "totalValue": 221.32940579,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-16",
+              "totalValue": 221.32940579,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-17",
+              "totalValue": 221.08618453,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-18",
+              "totalValue": 221.08618453,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-19",
+              "totalValue": 221.27729117,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-20",
+              "totalValue": 228.5435094,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-21",
+              "totalValue": 228.38185859,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-22",
+              "totalValue": 228.65126641,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-23",
+              "totalValue": 228.65126641,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-24",
+              "totalValue": 228.65126641,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-25",
+              "totalValue": 228.73080718,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-26",
+              "totalValue": 228.73080718,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-27",
+              "totalValue": 229.62626398,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-28",
+              "totalValue": 230.53713648,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-29",
+              "totalValue": 229.99830554,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-30",
+              "totalValue": 229.44153548,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-31",
+              "totalValue": 229.44153548,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-01",
+              "totalValue": 229.97521257,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-02",
+              "totalValue": 229.97521257,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-03",
+              "totalValue": 229.25166842,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-04",
+              "totalValue": 228.94119793,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-05",
+              "totalValue": 228.37672002,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-06",
+              "totalValue": 228.51270857,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-07",
+              "totalValue": 228.51270857,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-08",
+              "totalValue": 230.17278748,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-09",
+              "totalValue": 230.17278748,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-10",
+              "totalValue": 228.63074272,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-11",
+              "totalValue": 229.72634372,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-12",
+              "totalValue": 231.25298807,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-13",
+              "totalValue": 232.19463081,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-14",
+              "totalValue": 232.19463081,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-15",
+              "totalValue": 232.72832319,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-16",
+              "totalValue": 232.72832319,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-17",
+              "totalValue": 233.2928011,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-18",
+              "totalValue": 233.40569668,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-19",
+              "totalValue": 233.84957115,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-20",
+              "totalValue": 245.4938783,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-21",
+              "totalValue": 245.4938783,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-22",
+              "totalValue": 245.45349265,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-23",
+              "totalValue": 245.45349265,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-24",
+              "totalValue": 246.88077872,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-25",
+              "totalValue": 245.66084633,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-26",
+              "totalValue": 245.48580438,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-27",
+              "totalValue": 245.44002542,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-28",
+              "totalValue": 245.44002542,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-29",
+              "totalValue": 246.31255453,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-30",
+              "totalValue": 246.31255453,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-12-01",
+              "totalValue": 247.45168352,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-12-02",
+              "totalValue": 245.063,
+              "netContribution": 171.94000483,
+              "currency": "EUR"
+            }
+          ],
+          "accountScope": "00000000-0000-4000-8000-000000000202",
+          "currency": "EUR",
+          "startDate": "2025-10-29",
+          "endDate": "2026-12-02"
+        },
+        "isError": false
+      }
+    }
+  }
+}

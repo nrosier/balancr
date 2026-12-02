@@ -1,0 +1,1718 @@
+{
+  "note": "Account C (archived), the 400-day window ending on the capture date.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 242,
+      "method": "tools/call",
+      "params": {
+        "name": "get_valuation_history",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000203",
+          "startDate": "2025-10-29",
+          "endDate": "2026-12-02"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/240\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 242,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"valuations\":[{\"date\":\"2026-03-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-03-31\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-04-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-05-31\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-06-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-07-31\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-08-31\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-09-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-10-31\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-03\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-04\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-05\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-06\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-07\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-08\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-09\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-10\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-11\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-12\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-13\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-14\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-15\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-16\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-17\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-18\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-19\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-20\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-21\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-22\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-23\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-24\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-25\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-26\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-27\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-28\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-29\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-11-30\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-12-01\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"},{\"date\":\"2026-12-02\",\"totalValue\":500.0,\"netContribution\":500.0,\"currency\":\"EUR\"}],\"accountScope\":\"00000000-0000-4000-8000-000000000203\",\"currency\":\"EUR\",\"startDate\":\"2025-10-29\",\"endDate\":\"2026-12-02\"}"
+          }
+        ],
+        "structuredContent": {
+          "valuations": [
+            {
+              "date": "2026-03-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-03-31",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-04-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-05-31",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-06-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-07-31",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-08-31",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-09-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-10-31",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-03",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-04",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-05",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-06",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-07",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-08",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-09",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-10",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-11",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-12",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-13",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-14",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-15",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-16",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-17",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-18",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-19",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-20",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-21",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-22",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-23",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-24",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-25",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-26",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-27",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-28",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-29",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-11-30",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-12-01",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            },
+            {
+              "date": "2026-12-02",
+              "totalValue": 500,
+              "netContribution": 500,
+              "currency": "EUR"
+            }
+          ],
+          "accountScope": "00000000-0000-4000-8000-000000000203",
+          "currency": "EUR",
+          "startDate": "2025-10-29",
+          "endDate": "2026-12-02"
+        },
+        "isError": false
+      }
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "note": "Account A, period 1Y.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 247,
+      "method": "tools/call",
+      "params": {
+        "name": "get_performance",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000201",
+          "period": "1Y"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/245\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 247,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"id\":\"00000000-0000-4000-8000-000000000201\",\"periodStartDate\":\"2025-12-02\",\"periodEndDate\":\"2026-12-02\",\"currency\":\"EUR\",\"mode\":\"timeWeighted\",\"basisStatus\":\"notApplicable\",\"summary\":{\"amount\":546.62759912,\"percent\":0.05015971,\"method\":\"timeWeighted\",\"basis\":\"marketValue\",\"quality\":\"ok\",\"amountStatus\":\"complete\",\"percentStatus\":\"complete\",\"basisStatus\":\"notApplicable\"},\"returns\":{\"twr\":0.05015971,\"annualizedTwr\":0.05019492,\"irr\":0.05271132,\"annualizedIrr\":0.05274836,\"valueReturn\":0.06686775,\"annualizedValueReturn\":0.06691505},\"attribution\":{\"contributions\":4800.0,\"distributions\":0.0,\"income\":0.0,\"realizedPnl\":0.0,\"unrealizedPnlChange\":595.45113935,\"fxEffect\":-48.82354023,\"fees\":0.0,\"taxes\":0.0,\"residual\":0.0},\"risk\":{\"volatility\":0.01565794,\"maxDrawdown\":-0.00015127,\"peakDate\":\"2026-01-20\",\"troughDate\":\"2026-01-28\",\"recoveryDate\":\"2026-02-02\",\"drawdownDurationDays\":13},\"dataQuality\":{\"status\":\"ok\"},\"isMixedTrackingMode\":false}"
+          }
+        ],
+        "structuredContent": {
+          "id": "00000000-0000-4000-8000-000000000201",
+          "periodStartDate": "2025-12-02",
+          "periodEndDate": "2026-12-02",
+          "currency": "EUR",
+          "mode": "timeWeighted",
+          "basisStatus": "notApplicable",
+          "summary": {
+            "amount": 546.62759912,
+            "percent": 0.05015971,
+            "method": "timeWeighted",
+            "basis": "marketValue",
+            "quality": "ok",
+            "amountStatus": "complete",
+            "percentStatus": "complete",
+            "basisStatus": "notApplicable"
+          },
+          "returns": {
+            "twr": 0.05015971,
+            "annualizedTwr": 0.05019492,
+            "irr": 0.05271132,
+            "annualizedIrr": 0.05274836,
+            "valueReturn": 0.06686775,
+            "annualizedValueReturn": 0.06691505
+          },
+          "attribution": {
+            "contributions": 4800,
+            "distributions": 0,
+            "income": 0,
+            "realizedPnl": 0,
+            "unrealizedPnlChange": 595.45113935,
+            "fxEffect": -48.82354023,
+            "fees": 0,
+            "taxes": 0,
+            "residual": 0
+          },
+          "risk": {
+            "volatility": 0.01565794,
+            "maxDrawdown": -0.00015127,
+            "peakDate": "2026-01-20",
+            "troughDate": "2026-01-28",
+            "recoveryDate": "2026-02-02",
+            "drawdownDurationDays": 13
+          },
+          "dataQuality": {
+            "status": "ok"
+          },
+          "isMixedTrackingMode": false
+        },
+        "isError": false
+      }
+    }
+  }
+}

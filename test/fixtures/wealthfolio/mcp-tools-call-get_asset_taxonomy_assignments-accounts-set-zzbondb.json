@@ -1,0 +1,82 @@
+{
+  "note": "Taxonomy assignments for ZZBONDB; assetQuery is the asset id, as the client sends it.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 17,
+      "method": "tools/call",
+      "params": {
+        "name": "get_asset_taxonomy_assignments",
+        "arguments": {
+          "assetQuery": "00000000-0000-4000-8000-000000000212"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/15\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 17,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"assetQuery\":\"00000000-0000-4000-8000-000000000212\",\"resolvedAsset\":{\"assetId\":\"00000000-0000-4000-8000-000000000212\",\"label\":\"ZZBONDB - Synthetic Govt Bond Beta\",\"displayCode\":\"ZZBONDB\",\"symbol\":\"ZZBONDB\",\"name\":\"Synthetic Govt Bond Beta\",\"exchangeMic\":null,\"instrumentType\":\"BOND\",\"currency\":\"EUR\",\"matchedBy\":\"asset_id\"},\"assignments\":[{\"assignmentId\":\"00000000-0000-4000-8000-000000001004\",\"taxonomyId\":\"asset_classes\",\"taxonomyName\":\"Asset Classes\",\"categoryId\":\"FIXED_INCOME\",\"categoryName\":\"Fixed Income\",\"categoryKey\":\"FIXED_INCOME\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"},{\"assignmentId\":\"00000000-0000-4000-8000-000000001005\",\"taxonomyId\":\"instrument_type\",\"taxonomyName\":\"Instrument Type\",\"categoryId\":\"DEBT_SECURITY\",\"categoryName\":\"Bonds\",\"categoryKey\":\"DEBT_SECURITY\",\"weightBasisPoints\":10000,\"source\":\"AUTO\"}]}"
+          }
+        ],
+        "structuredContent": {
+          "assetQuery": "00000000-0000-4000-8000-000000000212",
+          "resolvedAsset": {
+            "assetId": "00000000-0000-4000-8000-000000000212",
+            "label": "ZZBONDB - Synthetic Govt Bond Beta",
+            "displayCode": "ZZBONDB",
+            "symbol": "ZZBONDB",
+            "name": "Synthetic Govt Bond Beta",
+            "exchangeMic": null,
+            "instrumentType": "BOND",
+            "currency": "EUR",
+            "matchedBy": "asset_id"
+          },
+          "assignments": [
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000001004",
+              "taxonomyId": "asset_classes",
+              "taxonomyName": "Asset Classes",
+              "categoryId": "FIXED_INCOME",
+              "categoryName": "Fixed Income",
+              "categoryKey": "FIXED_INCOME",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            },
+            {
+              "assignmentId": "00000000-0000-4000-8000-000000001005",
+              "taxonomyId": "instrument_type",
+              "taxonomyName": "Instrument Type",
+              "categoryId": "DEBT_SECURITY",
+              "categoryName": "Bonds",
+              "categoryKey": "DEBT_SECURITY",
+              "weightBasisPoints": 10000,
+              "source": "AUTO"
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  }
+}

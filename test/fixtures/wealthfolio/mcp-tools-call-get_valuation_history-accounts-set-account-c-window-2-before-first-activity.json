@@ -1,0 +1,55 @@
+{
+  "note": "Account C (archived), the next older window, entirely before the first activity (2026-03-01). Empty answer.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 243,
+      "method": "tools/call",
+      "params": {
+        "name": "get_valuation_history",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000203",
+          "startDate": "2024-09-24",
+          "endDate": "2025-10-28"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/241\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 243,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"valuations\":[],\"accountScope\":\"00000000-0000-4000-8000-000000000203\",\"currency\":\"EUR\",\"startDate\":\"2024-09-24\",\"endDate\":\"2025-10-28\"}"
+          }
+        ],
+        "structuredContent": {
+          "valuations": [],
+          "accountScope": "00000000-0000-4000-8000-000000000203",
+          "currency": "EUR",
+          "startDate": "2024-09-24",
+          "endDate": "2025-10-28"
+        },
+        "isError": false
+      }
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "note": "Account B, viewMode table.",
+  "request": {
+    "method": "POST",
+    "url": "https://example.invalid/mcp",
+    "headers": {
+      "content-type": "application/json",
+      "accept": "application/json, text/event-stream",
+      "authorization": "<redacted: read-only personal access token>",
+      "mcp-protocol-version": "2025-03-26",
+      "mcp-session-id": "00000000-0000-4000-8000-000000000001"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "method": "tools/call",
+      "params": {
+        "name": "get_holdings",
+        "arguments": {
+          "accountId": "00000000-0000-4000-8000-000000000202",
+          "viewMode": "table"
+        }
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache"
+    },
+    "sseFramingBeforeMessage": "data: \nid: 0/3\nretry: 3000\n",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"holdings\":[{\"account\":\"Synthetic Account B\",\"assetId\":\"00000000-0000-4000-8000-000000000216\",\"symbol\":\"ZZNOISIN\",\"name\":\"Synthetic Note Zeta\",\"instrumentType\":\"EQUITY\",\"holdingType\":\"Security\",\"openDate\":\"2025-12-20\",\"quantity\":18.0,\"marketValueBase\":494.3484,\"costBasisBase\":446.81050152540206,\"unrealizedGainBase\":47.53789847459793,\"unrealizedGainPct\":0.10639387013578352,\"realizedGainBase\":0.0,\"totalGainBase\":47.53789847459793,\"totalGainPct\":0.10639387013578352,\"incomeBase\":0.0,\"totalReturnBase\":47.53789847459793,\"totalReturnPct\":0.10639387013578352,\"returnBasisBase\":446.81050152540206,\"dayChangeBase\":9.1728,\"dayChangePct\":0.0189,\"weight\":0.22187007,\"currency\":\"EUR\",\"localCurrency\":\"USD\",\"price\":30.18,\"marketValueLocal\":543.24,\"costBasisLocal\":518.34,\"fxRate\":0.91},{\"account\":\"Synthetic Account B\",\"assetId\":\"00000000-0000-4000-8000-000000000215\",\"symbol\":\"ZZSHARE\",\"name\":\"Synthetic Shared Equity Epsilon\",\"instrumentType\":\"EQUITY\",\"holdingType\":\"Security\",\"openDate\":\"2025-11-20\",\"quantity\":14.0,\"marketValueBase\":742.2324,\"costBasisBase\":673.3347937989234,\"unrealizedGainBase\":68.89760620107651,\"unrealizedGainPct\":0.10232295558701107,\"realizedGainBase\":0.0,\"totalGainBase\":68.89760620107651,\"totalGainPct\":0.10232295558701107,\"incomeBase\":0.0,\"totalReturnBase\":68.89760620107651,\"totalReturnPct\":0.10232295558701107,\"returnBasisBase\":673.3347937989234,\"dayChangeBase\":13.5044,\"dayChangePct\":0.0185,\"weight\":0.33312368,\"currency\":\"EUR\",\"localCurrency\":\"USD\",\"price\":58.26,\"marketValueLocal\":815.64,\"costBasisLocal\":771.24,\"fxRate\":0.91}],\"totalValue\":1236.5808,\"currency\":\"EUR\",\"accountScope\":\"00000000-0000-4000-8000-000000000202\",\"viewMode\":\"table\",\"truncated\":true,\"originalCount\":3}"
+          }
+        ],
+        "structuredContent": {
+          "holdings": [
+            {
+              "account": "Synthetic Account B",
+              "assetId": "00000000-0000-4000-8000-000000000216",
+              "symbol": "ZZNOISIN",
+              "name": "Synthetic Note Zeta",
+              "instrumentType": "EQUITY",
+              "holdingType": "Security",
+              "openDate": "2025-12-20",
+              "quantity": 18,
+              "marketValueBase": 494.3484,
+              "costBasisBase": 446.81050152540206,
+              "unrealizedGainBase": 47.53789847459793,
+              "unrealizedGainPct": 0.10639387013578352,
+              "realizedGainBase": 0,
+              "totalGainBase": 47.53789847459793,
+              "totalGainPct": 0.10639387013578352,
+              "incomeBase": 0,
+              "totalReturnBase": 47.53789847459793,
+              "totalReturnPct": 0.10639387013578352,
+              "returnBasisBase": 446.81050152540206,
+              "dayChangeBase": 9.1728,
+              "dayChangePct": 0.0189,
+              "weight": 0.22187007,
+              "currency": "EUR",
+              "localCurrency": "USD",
+              "price": 30.18,
+              "marketValueLocal": 543.24,
+              "costBasisLocal": 518.34,
+              "fxRate": 0.91
+            },
+            {
+              "account": "Synthetic Account B",
+              "assetId": "00000000-0000-4000-8000-000000000215",
+              "symbol": "ZZSHARE",
+              "name": "Synthetic Shared Equity Epsilon",
+              "instrumentType": "EQUITY",
+              "holdingType": "Security",
+              "openDate": "2025-11-20",
+              "quantity": 14,
+              "marketValueBase": 742.2324,
+              "costBasisBase": 673.3347937989234,
+              "unrealizedGainBase": 68.89760620107651,
+              "unrealizedGainPct": 0.10232295558701107,
+              "realizedGainBase": 0,
+              "totalGainBase": 68.89760620107651,
+              "totalGainPct": 0.10232295558701107,
+              "incomeBase": 0,
+              "totalReturnBase": 68.89760620107651,
+              "totalReturnPct": 0.10232295558701107,
+              "returnBasisBase": 673.3347937989234,
+              "dayChangeBase": 13.5044,
+              "dayChangePct": 0.0185,
+              "weight": 0.33312368,
+              "currency": "EUR",
+              "localCurrency": "USD",
+              "price": 58.26,
+              "marketValueLocal": 815.64,
+              "costBasisLocal": 771.24,
+              "fxRate": 0.91
+            }
+          ],
+          "totalValue": 1236.5808,
+          "currency": "EUR",
+          "accountScope": "00000000-0000-4000-8000-000000000202",
+          "viewMode": "table",
+          "truncated": true,
+          "originalCount": 3
+        },
+        "isError": false
+      }
+    }
+  }
+}
