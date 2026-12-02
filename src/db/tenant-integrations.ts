@@ -60,6 +60,27 @@ export interface IntegrationAvailability {
 
 export type PortfolioProviderChoice = typeof tenantIntegrations.$inferSelect['portfolioProvider']
 
+/**
+ * The tracker a stored choice selects, or null for `none`. Pure: it reads no column and
+ * decrypts nothing, so a caller that already holds the choice can map it without a
+ * credential being touched.
+ */
+export function activeSourceOf(choice: PortfolioProviderChoice): 'ghostfolio' | 'wealthfolio' | null {
+  switch (choice) {
+    case 'ghostfolio':
+      return 'ghostfolio'
+    case 'wealthfolio':
+      return 'wealthfolio'
+    case 'none':
+      return null
+    default: {
+      // The column has no CHECK constraint: a value outside the enum is a loud error, not undefined.
+      const unknown: never = choice
+      throw new Error(`unknown portfolio_provider: ${String(unknown)}`)
+    }
+  }
+}
+
 export function integrationAvailability(db: Db, tenantId: string): IntegrationAvailability {
   const row = integrationsRow(db, tenantId)
   const ghostfolio = row.ghostfolioUrl !== '' && row.ghostfolioSecurityTokenEnc.length > 0
