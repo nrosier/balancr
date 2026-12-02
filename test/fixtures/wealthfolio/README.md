@@ -186,6 +186,9 @@ the same in every file that mentions them: `get_holdings`, `get_asset` and
   total 13521.38, which is the `get_valuation_history` value for A on 2026-12-02. B: holdings
   1236.58 plus cash -991.52 is 245.06, the B value on that date. C: 80 plus 420 is 500.
   The value for D is not captured.
+- Two roundings of A's total: the accounts list reports the whole-cent row sum (A: 13521.39),
+  while the valuation history chart reports Wealthfolio's own rounding of the unrounded total
+  (A: 13521.38). The difference is expected and pinned by the reader tests.
 - FX: USD to EUR 0.91, a manual rate set in the throwaway instance.
 - Tickers are new (`ZZALPHA` and the rest). They do not reuse `ZZ00000000036` or the other
   spike tickers, so no older capture is involved.
