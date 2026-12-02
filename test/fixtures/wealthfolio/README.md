@@ -208,6 +208,16 @@ date. Requests use `accountId` and `startDate`/`endDate` as the client sends the
 (`ALL`, `accountId` omitted). The per-account `ALL` periods start at each account's first
 activity date.
 
+**Known differences (accepted).**
+
+- The `get_holdings` capture for account C has no `dayChangeBase` key on its row. The other
+  accounts' rows have it.
+- The `get_asset` capture for ZZARCHV has no top-level `holdings` key. The other `get_asset`
+  captures have it.
+- The dataset was seeded by hand against the synthetic instance. Its activity list is NOT
+  recorded in the repo, so the captures are committed as-is and are not exactly reproducible
+  from the repo. A reproducible seed script is a follow-up.
+
 **Files.** One row per file. The note is the one in the file.
 
 | File | Covers |
