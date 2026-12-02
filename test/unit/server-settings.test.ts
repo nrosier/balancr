@@ -42,7 +42,7 @@ import { loadDigestPdf, saveDigestPdf } from '../../src/domain/digest/storage.ts
 import { loadReferenceOverride } from '../../src/domain/benchmark/reference.ts'
 import { createInvite } from '../../src/domain/tenant/invites.ts'
 import { loadMapping } from '../../src/domain/benchmark/mapping.ts'
-import { loadAccountMap } from '../../src/domain/aggregate/accounts.ts'
+import { loadAccountMap, syncAccountMap } from '../../src/domain/aggregate/accounts.ts'
 import { DEFAULT_PARAMS, loadParams, saveParams } from '../../src/domain/aggregate/params.ts'
 import { loadCategoryTranslationRows } from '../../src/domain/i18n/category-translations.ts'
 import { SHARED_LOCALE } from '../../src/domain/ai/prompt-locale.ts'
@@ -1402,6 +1402,34 @@ describe('the account mapping', () => {
       sourceOfTruthId: third,
     })
     expect(res.statusCode).toBe(400)
+  })
+
+  it('answers 400, not 500, when a grouping makes a Wealthfolio part the truth beside an Actual row', async () => {
+    syncAccountMap(ctx.db, tenantId, [
+      { source: 'actual', externalId: 'a-wf', name: 'Synthetic broker', offBudget: true },
+      { source: 'wealthfolio', externalId: 'w-wf#cash', name: 'Synthetic broker' },
+    ])
+    const rows = loadAccountMap(ctx.db, tenantId)
+    const actualRow = rows.find((row) => row.externalId === 'a-wf')!
+    const part = rows.find((row) => row.externalId === 'w-wf#cash')!
+
+    const grouped = await post('/api/settings/accounts/group', {
+      accountMapIds: [actualRow.id, part.id],
+      sourceOfTruthId: part.id,
+    })
+    expect(grouped.statusCode).toBe(400)
+    expect(grouped.body).not.toContain(part.id)
+    expect(grouped.body).not.toContain('w-wf')
+    expect(grouped.body).not.toMatch(/\d{4,}/)
+
+    // The route that moves the truth inside an existing group answers the same way.
+    await post('/api/settings/accounts/group', {
+      accountMapIds: [actualRow.id, part.id],
+      sourceOfTruthId: actualRow.id,
+    })
+    const moved = await post(`/api/settings/accounts/${part.id}/source-of-truth`)
+    expect(moved.statusCode).toBe(400)
+    expect(moved.body).not.toContain(part.id)
   })
 
   it('refuses a group of one', async () => {

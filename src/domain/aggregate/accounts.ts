@@ -346,13 +346,18 @@ export function dedupeCandidates(
  * case differently. A Wealthfolio part may still be grouped with another Wealthfolio
  * part, and Ghostfolio groups are unaffected.
  */
+export class PartAsTruthError extends Error {
+  constructor() {
+    super('a Wealthfolio account part cannot be the source of truth in a group with an Actual account')
+    this.name = 'PartAsTruthError'
+  }
+}
+
 function refusePartAsTruth(members: readonly AccountMapRow[], sourceOfTruthId: string): void {
   const truth = members.find((row) => row.id === sourceOfTruthId)
   if (truth === undefined || truth.source !== 'wealthfolio') return
   if (!members.some((row) => row.source === 'actual')) return
-  throw new Error(
-    'a Wealthfolio account part cannot be the source of truth in a group with an Actual account',
-  )
+  throw new PartAsTruthError()
 }
 
 /** Marks rows as belonging to one group, with `sourceOfTruthId` the one that counts. */
