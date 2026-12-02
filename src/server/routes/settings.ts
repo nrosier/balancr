@@ -50,7 +50,7 @@ import { config } from '../../config.ts'
 import type { Db } from '../../db/index.ts'
 import { decryptField, encryptField } from '../../db/field-crypto.ts'
 import { scheduleMeta, tenantIntegrations } from '../../db/schema.ts'
-import { integrationsRow } from '../../db/tenant-integrations.ts'
+import { activeSourceOf, integrationsRow } from '../../db/tenant-integrations.ts'
 import { withScopedHost } from '../../egress.ts'
 import {
   BAND_CLASSES,
@@ -68,7 +68,9 @@ import {
   dismissMirror,
   groupAccounts,
   loadAccountMap,
+  MirrorLinkError,
   PartWithActualGroupError,
+  setMirroredAccount,
   setSourceOfTruth,
   unlinkGroup,
   updateAccountMap,
@@ -581,6 +583,17 @@ const accountPatchRequest = z.strictObject({
   includeInNetWorth: z.boolean().optional(),
 })
 
+/**
+ * The explicit Actual-to-Wealthfolio link (#657): the two part ids of one Wealthfolio
+ * account, and whether they are linked to the Actual account named in the path.
+ * Whether the two ids really are the parts of one account is `setMirroredAccount`'s
+ * check, not the schema's: only the rows know.
+ */
+const accountMirrorRequest = z.strictObject({
+  partIds: z.array(z.string().min(1)).min(1).max(2),
+  linked: z.boolean(),
+})
+
 const accountGroupRequest = z
   .strictObject({
     /** Two or more: a group of one is what `ungroup` is for. */
@@ -925,15 +938,17 @@ const toAccountSetting = (row: AccountMapRow, netWorthExclusionReason: Exclusion
     isSourceOfTruth: row.isSourceOfTruth,
     decidedFields: [...decidedFields(row)].sort(),
     netWorthExclusionReason,
+    actualTwinId: row.actualTwinId,
   })
 
 /**
  * Why each account isn't counted in net worth, from the mapping alone (#245).
  *
- * `resolveInclusion` needs only `includeInNetWorth`/`dedupeGroup`/`isSourceOfTruth`
- * — no balance, so no live Actual/Ghostfolio fetch — which is what lets this run on
- * every settings read rather than only during the nightly job that logs the same
- * reasons and nothing else sees.
+ * `resolveInclusion` needs only the mapping — `includeInNetWorth`, `dedupeGroup`,
+ * `isSourceOfTruth` and, for a Wealthfolio part, its link (#657) — and no balance, so
+ * no live Actual/Ghostfolio fetch. That is what lets this run on every settings read
+ * rather than only during the nightly job that logs the same reasons and nothing else
+ * sees. The link is passed for Wealthfolio rows only, exactly as the job passes it.
  */
 const netWorthExclusionReasons = (rows: readonly AccountMapRow[]): Map<string, ExclusionReason> =>
   resolveInclusion(
@@ -942,8 +957,28 @@ const netWorthExclusionReasons = (rows: readonly AccountMapRow[]): Map<string, E
       includeInNetWorth: row.includeInNetWorth,
       dedupeGroup: row.dedupeGroup,
       isSourceOfTruth: row.isSourceOfTruth,
+      ...(row.source === 'wealthfolio' ? { actualTwinId: row.actualTwinId } : {}),
     })),
   ).excluded
+
+/**
+ * The O2 notice (#657): on a Wealthfolio tenant with no link yet, at least one
+ * Wealthfolio part and one Actual account both count toward net worth, so the same
+ * money may be counted twice. Neutral: net worth is written either way. A Ghostfolio or
+ * 'none' tenant never sees it.
+ */
+function wealthfolioLinkNotice(
+  db: Db,
+  tenantId: string,
+  rows: readonly AccountMapRow[],
+  reasons: ReadonlyMap<string, ExclusionReason>,
+): boolean {
+  if (activeSourceOf(integrationsRow(db, tenantId).portfolioProvider) !== 'wealthfolio') return false
+  const parts = rows.filter((row) => row.source === 'wealthfolio')
+  if (parts.some((row) => row.actualTwinId !== null)) return false
+  const counted = (row: AccountMapRow): boolean => !reasons.has(row.id)
+  return parts.some(counted) && rows.some((row) => row.source === 'actual' && counted(row))
+}
 
 /**
  * One prompt's active text and its history.
@@ -1347,6 +1382,7 @@ export function buildSettings(db: Db, request: FastifyRequest): Settings {
       actualId: candidate.actual.id,
       signals: candidate.signals,
     })),
+    wealthfolioLinkNotice: wealthfolioLinkNotice(db, user.tenantId, accounts, exclusionReasons),
     ai: {
       availability: tenantAiAvailability(db, user.tenantId),
       month: budget.month,
@@ -2988,6 +3024,53 @@ export function registerSettingsRoutes(app: FastifyInstance, db: Db): void {
       actorId: user.id,
       before: accountJudgement(before),
       after: accountJudgement(after),
+    })
+
+    return buildSettings(db, request)
+  })
+
+  /**
+   * Links (or unlinks) one Wealthfolio account to the Actual account `:id`, so the same
+   * money counts once (#657).
+   *
+   * The body names both parts of one Wealthfolio account: a link is per account, never
+   * per part (O3). One audit entry per part touched, because the column is on the parts.
+   * Refusals are fixed text with no id: 400 for a request that cannot be a link, 404 for
+   * an id this tenant does not have, 409 for a part already linked elsewhere.
+   */
+  app.post('/api/settings/accounts/:id/mirror', (request: FastifyRequest) => {
+    const user = requireOwner(request)
+    const actualId = (request.params as { id: string }).id
+    const { partIds, linked } = parseBody(accountMirrorRequest, request.body)
+
+    let result: ReturnType<typeof setMirroredAccount>
+    try {
+      result = setMirroredAccount(db, user.tenantId, actualId, partIds, linked)
+    } catch (error) {
+      if (error instanceof MirrorLinkError) {
+        switch (error.kind) {
+          case 'invalid':
+            throw badRequest(error.message)
+          case 'not_found':
+            throw notFound(error.message)
+          case 'conflict':
+            throw conflict(error.message)
+        }
+      }
+      throw error
+    }
+
+    result.after.forEach((row, index) => {
+      const before = result.before[index] ?? row
+      recordAudit(db, {
+        tenantId: user.tenantId,
+        action: 'account.map',
+        entity: 'account_map',
+        entityRef: row.id,
+        actorId: user.id,
+        before: { ...accountJudgement(before), actualTwinId: before.actualTwinId },
+        after: { ...accountJudgement(row), actualTwinId: row.actualTwinId },
+      })
     })
 
     return buildSettings(db, request)

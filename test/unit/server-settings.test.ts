@@ -28,7 +28,7 @@ import { eq } from 'drizzle-orm'
 import type { Db } from '../../src/db/index.ts'
 import type { ErrorBody } from '../../src/server/errors.ts'
 import { config } from '../../src/config.ts'
-import { auditLog, prompts, users } from '../../src/db/schema.ts'
+import { auditLog, prompts, tenantIntegrations, users } from '../../src/db/schema.ts'
 import { getSoleTenantId } from '../../src/db/tenant.ts'
 import { loadProfile, PROFILE_PRESETS } from '../../src/domain/advice/profile.ts'
 import { loadHousehold } from '../../src/domain/benchmark/household.ts'
@@ -1432,6 +1432,112 @@ describe('the account mapping', () => {
     expect(actualTruth.statusCode).toBe(400)
     expect(actualTruth.body).not.toContain(actualRow.id)
     expect(loadAccountMap(ctx.db, tenantId).every((row) => row.dedupeGroup === null)).toBe(true)
+  })
+
+  describe('the Actual-to-Wealthfolio link (#657)', () => {
+    const seedWealthfolio = () => {
+      ctx.db.update(tenantIntegrations).set({ portfolioProvider: 'wealthfolio' }).where(eq(tenantIntegrations.tenantId, tenantId)).run()
+      syncAccountMap(ctx.db, tenantId, [
+        { source: 'actual', externalId: 'a-wf', name: 'Synthetic broker', offBudget: true },
+        { source: 'actual', externalId: 'a-other', name: 'Other broker', offBudget: true },
+        { source: 'wealthfolio', externalId: 'w-wf#holdings', name: 'Synthetic broker' },
+        { source: 'wealthfolio', externalId: 'w-wf#cash', name: 'Synthetic broker' },
+        { source: 'wealthfolio', externalId: 'w-two#cash', name: 'Second' },
+      ])
+      const byExt = Object.fromEntries(loadAccountMap(ctx.db, tenantId).map((row) => [row.externalId, row.id]))
+      return {
+        actual: byExt['a-wf']!,
+        other: byExt['a-other']!,
+        holdings: byExt['w-wf#holdings']!,
+        cash: byExt['w-wf#cash']!,
+        stray: byExt['w-two#cash']!,
+      }
+    }
+    const mirror = (actualId: string, body: object, options?: { token?: string }) =>
+      post(`/api/settings/accounts/${actualId}/mirror`, body, options)
+
+    it('links both parts, answers 200 with actualTwinId on them, and audits each touched row', async () => {
+      const ids = seedWealthfolio()
+      const before = auditEntries(ctx.db).length
+      const res = await mirror(ids.actual, { partIds: [ids.holdings, ids.cash], linked: true })
+      expect(res.statusCode).toBe(200)
+
+      const accounts = res.json<Settings>().accounts
+      expect(accounts.find((row) => row.id === ids.holdings)?.actualTwinId).toBe(ids.actual)
+      expect(accounts.find((row) => row.id === ids.cash)?.actualTwinId).toBe(ids.actual)
+      expect(accounts.find((row) => row.id === ids.actual)?.actualTwinId).toBeNull()
+      // The parts now step aside for their counted Actual twin, and say why.
+      expect(accounts.find((row) => row.id === ids.holdings)?.netWorthExclusionReason).toBe('mirrored')
+      expect(accounts.find((row) => row.id === ids.actual)?.netWorthExclusionReason).toBeNull()
+
+      const entries = auditEntries(ctx.db).slice(before)
+      expect(entries.map((entry) => [entry.action, entry.entityRef]).sort()).toEqual(
+        [
+          ['account.map', ids.cash],
+          ['account.map', ids.holdings],
+        ].sort(),
+      )
+      for (const entry of entries) {
+        expect(JSON.parse(entry.beforeJson ?? '{}')).toMatchObject({ actualTwinId: null })
+        expect(JSON.parse(entry.afterJson ?? '{}')).toMatchObject({ actualTwinId: ids.actual })
+      }
+    })
+
+    it('unlinks both parts with linked false', async () => {
+      const ids = seedWealthfolio()
+      await mirror(ids.actual, { partIds: [ids.holdings, ids.cash], linked: true })
+      const res = await mirror(ids.actual, { partIds: [ids.holdings, ids.cash], linked: false })
+      expect(res.statusCode).toBe(200)
+      const accounts = res.json<Settings>().accounts
+      expect(accounts.find((row) => row.id === ids.holdings)?.actualTwinId).toBeNull()
+      expect(accounts.find((row) => row.id === ids.cash)?.actualTwinId).toBeNull()
+    })
+
+    it('is refused for a viewer', async () => {
+      const ids = seedWealthfolio()
+      const res = await mirror(ids.actual, { partIds: [ids.holdings, ids.cash], linked: true }, { token: viewer })
+      expect(res.statusCode).toBe(403)
+      expect(loadAccountMap(ctx.db, tenantId).every((row) => row.actualTwinId === null)).toBe(true)
+    })
+
+    it('answers 400, 404 and 409 with fixed text and no id in the body', async () => {
+      const ids = seedWealthfolio()
+      const cases = [
+        // One part alone (O3).
+        [400, await mirror(ids.actual, { partIds: [ids.cash], linked: true })],
+        // Parts of two different Wealthfolio accounts.
+        [400, await mirror(ids.actual, { partIds: [ids.holdings, ids.stray], linked: true })],
+        // A target that is not an Actual row.
+        [400, await mirror(ids.holdings, { partIds: [ids.holdings, ids.cash], linked: true })],
+        // A malformed body.
+        [400, await mirror(ids.actual, { partIds: [ids.holdings, ids.cash] })],
+        [404, await mirror('nope', { partIds: [ids.holdings, ids.cash], linked: true })],
+        [404, await mirror(ids.actual, { partIds: [ids.holdings, 'nope'], linked: true })],
+      ] as const
+      await mirror(ids.actual, { partIds: [ids.holdings, ids.cash], linked: true })
+      const conflicted = await mirror(ids.other, { partIds: [ids.holdings, ids.cash], linked: true })
+
+      for (const [status, res] of [...cases, [409, conflicted] as const]) {
+        expect(res.statusCode).toBe(status)
+        for (const id of Object.values(ids)) expect(res.body).not.toContain(id)
+        expect(res.body).not.toContain('w-wf')
+        expect(res.body).not.toContain('nope')
+      }
+      expect(loadAccountMap(ctx.db, tenantId).find((row) => row.id === ids.holdings)?.actualTwinId).toBe(ids.actual)
+    })
+
+    it('shows the notice while counted parts and counted Actual accounts coexist with no link (O2)', async () => {
+      const ids = seedWealthfolio()
+      expect((await get('/api/settings')).json<Settings>().wealthfolioLinkNotice).toBe(true)
+      await mirror(ids.actual, { partIds: [ids.holdings, ids.cash], linked: true })
+      expect((await get('/api/settings')).json<Settings>().wealthfolioLinkNotice).toBe(false)
+    })
+
+    it('shows no notice for a Ghostfolio tenant', async () => {
+      seedWealthfolio()
+      ctx.db.update(tenantIntegrations).set({ portfolioProvider: 'ghostfolio' }).where(eq(tenantIntegrations.tenantId, tenantId)).run()
+      expect((await get('/api/settings')).json<Settings>().wealthfolioLinkNotice).toBe(false)
+    })
   })
 
   it('refuses a group of one', async () => {

@@ -332,6 +332,7 @@ const PAYLOAD: Payload = {
       isSourceOfTruth: false,
       decidedFields: [],
       netWorthExclusionReason: null,
+      actualTwinId: null,
     },
     {
       id: 'a-mirror',
@@ -343,6 +344,7 @@ const PAYLOAD: Payload = {
       isSourceOfTruth: false,
       decidedFields: [],
       netWorthExclusionReason: null,
+      actualTwinId: null,
     },
     {
       id: 'g-broker',
@@ -354,11 +356,13 @@ const PAYLOAD: Payload = {
       isSourceOfTruth: false,
       decidedFields: [],
       netWorthExclusionReason: null,
+      actualTwinId: null,
     },
   ],
   dedupe: [
     { ghostfolioId: 'g-broker', actualId: 'a-mirror', signals: ['name', 'balance'] },
   ],
+  wealthfolioLinkNotice: false,
   benchmark: BENCHMARK,
   categoryTranslations: [],
   schedules: [],

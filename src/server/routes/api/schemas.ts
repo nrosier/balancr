@@ -1512,6 +1512,11 @@ export const accountSettingSchema = z.object({
    * two together still add up to "not counted" without this.
    */
   netWorthExclusionReason: z.enum(EXCLUSION_REASONS).nullable(),
+  /**
+   * Wealthfolio parts only (#657): the Balancr id of the Actual account this part is
+   * linked to, so the two count once. `null` on every other row and on an unlinked part.
+   */
+  actualTwinId: z.string().nullable(),
 })
 
 export const spendMonthSchema = z.object({
@@ -2202,6 +2207,12 @@ export const settingsSchema = z.object({
       signals: z.array(z.enum(['name', 'nameContains', 'balance', 'currency'])).min(1),
     }),
   ),
+  /**
+   * Whether the Accounts panel shows the link notice (#657, O2): the tenant is on
+   * Wealthfolio, at least one Wealthfolio part and one Actual account both count toward
+   * net worth, and no part is linked yet. Neutral: net worth is still written either way.
+   */
+  wealthfolioLinkNotice: z.boolean(),
   ai: z.object({
     /**
      * Whether the panel's figures and its one paid button mean anything.
