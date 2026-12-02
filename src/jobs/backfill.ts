@@ -291,6 +291,21 @@ async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
   // fail once per counted account, and it is a skip rather than an Actual-only history:
   // that would be a net-worth series with the portfolio missing from every past month,
   // which draws as a fall to zero and back.
+  //
+  // A Wealthfolio tenant skips the net-worth half entirely (#657, D2): its rows are two
+  // parts per account (holdings and cash), and the per-account series cannot be split
+  // into them for a past date. Its net-worth history starts at the first nightly run.
+  if (provider.source === 'wealthfolio') {
+    return {
+      months: months.all.length,
+      metricsWritten: metrics.written,
+      metricsPending: months.metrics.length - metrics.written,
+      snapshotsWritten: 0,
+      snapshotsSkipped: 0,
+      netWorthBackfill: 'skipped-wealthfolio',
+    }
+  }
+
   const netWorth =
     months.netWorth.length === 0
       ? { written: 0, skipped: 0, half: 'none' as const }

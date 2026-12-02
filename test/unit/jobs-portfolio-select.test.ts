@@ -118,8 +118,25 @@ beforeEach(() => {
   gave.actualAccounts = [{ id: 'a1', name: 'Zichtrekening', offbudget: false, closed: false, last_reconciled: null }]
   gave.balances = { a1: 100_000 }
   const account = { id: 'p1', name: 'Broker', currency: 'EUR', balance: 0, valueInBaseCurrency: 4_000 }
-  gave.accounts = { ghostfolio: { accounts: [account] }, wealthfolio: { accounts: [account] } }
+  gave.accounts = { ghostfolio: { accounts: [account] }, wealthfolio: { accounts: [WF_ACCOUNT_A] } }
 })
+
+/** Synthetic account A (fixtures README): value 13521.39, base cash 6275.75. */
+const WF_ACCOUNT_A = {
+  id: 'p1',
+  name: 'Broker',
+  currency: 'EUR',
+  balance: 6_275.75,
+  balanceInBaseCurrency: 6_275.75,
+  valueInBaseCurrency: 13_521.39,
+}
+
+/** The two part rows the sync creates for a Wealthfolio account. */
+const wealthfolioParts = (id = 'p1') =>
+  [
+    { source: 'wealthfolio', externalId: `${id}#holdings`, name: 'Broker' },
+    { source: 'wealthfolio', externalId: `${id}#cash`, name: 'Broker' },
+  ] as const
 
 function choose(choice: Source | 'none'): void {
   db.update(tenantIntegrations).set({ portfolioProvider: choice }).where(eq(tenantIntegrations.tenantId, TENANT_ID)).run()
@@ -193,14 +210,94 @@ describe("a tenant on 'wealthfolio'", () => {
     expect(loadProbe(db, TENANT_ID, 'wealthfolio')?.status).toBe('ok')
   })
 
-  it('net-worth job values the Wealthfolio rows, not the Ghostfolio ones', async () => {
+  it('net-worth job values the Wealthfolio part rows, not the Ghostfolio ones', async () => {
     syncAccountMap(db, TENANT_ID, [
       { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
-      { source: 'wealthfolio', externalId: 'p1', name: 'Broker' },
+      { source: 'ghostfolio', externalId: 'p1', name: 'Broker' },
+      ...wealthfolioParts(),
     ])
     await netWorthJob.run(ctx())
     expect(gave.calls).toEqual(['wealthfolio:accounts'])
-    expect(netWorthRows()).toEqual({ '2026-03-15:a1': 100_000, '2026-03-15:p1': 400_000 })
+    expect(netWorthRows()).toEqual({
+      '2026-03-15:a1': 100_000,
+      '2026-03-15:p1#holdings': 724_564,
+      '2026-03-15:p1#cash': 627_575,
+    })
+  })
+
+  it('counts holdings as invested and base cash as liquid on-budget (D1)', async () => {
+    syncAccountMap(db, TENANT_ID, [{ source: 'actual', externalId: 'a1', name: 'Zichtrekening' }, ...wealthfolioParts()])
+    const detail = await netWorthJob.run(ctx())
+    expect(detail).toEqual({
+      date: '2026-03-15',
+      accounts: 3,
+      accountsRemoved: 0,
+      excluded: 0,
+      unresolvedGroups: 0,
+      totalCents: 100_000 + 1_352_139,
+      liquidCents: 100_000 + 627_575,
+      liquidOnBudgetCents: 100_000 + 627_575,
+      investedCents: 724_564,
+      debtCents: 0,
+    })
+  })
+
+  it('counts negative base cash as negative liquid and as debt (D3)', async () => {
+    // Synthetic account B: USD balance -1089.58, base -991.52, value 245.06.
+    gave.accounts.wealthfolio = {
+      accounts: [
+        { id: 'p1', name: 'Broker', currency: 'USD', balance: -1_089.58, balanceInBaseCurrency: -991.52, valueInBaseCurrency: 245.06 },
+      ],
+    }
+    syncAccountMap(db, TENANT_ID, [{ source: 'actual', externalId: 'a1', name: 'Zichtrekening' }, ...wealthfolioParts()])
+    const detail = await netWorthJob.run(ctx())
+    expect(detail).toMatchObject({
+      totalCents: 100_000 + 24_506,
+      liquidCents: 100_000 - 99_152,
+      investedCents: 123_658,
+      debtCents: 99_152,
+    })
+  })
+
+  it('skips the date and keeps stored rows when a base figure is missing', async () => {
+    syncAccountMap(db, TENANT_ID, [{ source: 'actual', externalId: 'a1', name: 'Zichtrekening' }, ...wealthfolioParts()])
+    await netWorthJob.run(ctx())
+    const before = netWorthRows()
+
+    gave.accounts.wealthfolio = { accounts: [{ ...WF_ACCOUNT_A, balanceInBaseCurrency: undefined }] }
+    gave.balances = { a1: 90_000 }
+    expect(await netWorthJob.run(ctx())).toEqual({ date: '2026-03-15', skipped: 'portfolio-read-failed' })
+    expect(netWorthRows()).toEqual(before)
+  })
+
+  it('backfill job skips the net-worth backfill (D2) and still reads the value chart', async () => {
+    seedMonth(db, TENANT_ID, '2026-01')
+    syncAccountMap(db, TENANT_ID, [{ source: 'actual', externalId: 'a1', name: 'Zichtrekening' }, ...wealthfolioParts()])
+    const detail = await backfillJob.run(ctx())
+    // The portfolio total only: no per-part series request, and no Actual history read.
+    expect(gave.calls).toEqual(['wealthfolio:performance'])
+    expect(detail).toMatchObject({ snapshotsWritten: 0, netWorthBackfill: 'skipped-wealthfolio' })
+    expect(db.select().from(netWorthSnapshots).all()).toEqual([])
+  })
+})
+
+describe('a portfolio read that matches no counted row (empty match)', () => {
+  it.each([
+    ['ghostfolio', [{ source: 'ghostfolio', externalId: 'p1', name: 'Broker' }]],
+    ['wealthfolio', wealthfolioParts()],
+  ] as const)("skips the write and keeps the day's stored rows for %s", async (source, parts) => {
+    choose(source)
+    syncAccountMap(db, TENANT_ID, [{ source: 'actual', externalId: 'a1', name: 'Zichtrekening' }, ...parts])
+    await netWorthJob.run(ctx())
+    const before = netWorthRows()
+    expect(Object.keys(before)).toHaveLength(source === 'ghostfolio' ? 2 : 3)
+
+    // The tracker answers, but with an account none of the mapped rows knows.
+    const stranger = { ...gave.accounts[source].accounts[0]!, id: 'p9' }
+    gave.accounts[source] = { accounts: [stranger] }
+    gave.balances = { a1: 90_000 }
+    expect(await netWorthJob.run(ctx())).toEqual({ date: '2026-03-15', skipped: 'portfolio-read-unmatched' })
+    expect(netWorthRows()).toEqual(before)
   })
 })
 
@@ -229,20 +326,30 @@ describe('a Ghostfolio tenant with a healthy read', () => {
 })
 
 describe('a failed portfolio read (Q2)', () => {
-  it.each(['ghostfolio', 'wealthfolio'] as const)(
-    "keeps the day's stored portfolio rows for %s",
-    async (source) => {
+  it.each([
+    {
+      source: 'ghostfolio',
+      parts: [{ source: 'ghostfolio', externalId: 'p1', name: 'Broker' }],
+      written: { accounts: 2, accountsRemoved: 0, totalCents: 500_000 },
+      rows: { '2026-03-15:a1': 100_000, '2026-03-15:p1': 400_000 },
+    },
+    {
+      source: 'wealthfolio',
+      parts: wealthfolioParts(),
+      written: { accounts: 3, accountsRemoved: 0, totalCents: 100_000 + 1_352_139 },
+      rows: { '2026-03-15:a1': 100_000, '2026-03-15:p1#holdings': 724_564, '2026-03-15:p1#cash': 627_575 },
+    },
+  ] as const)(
+    "keeps the day's stored portfolio rows for $source",
+    async ({ source, parts, written, rows }) => {
       choose(source)
-      syncAccountMap(db, TENANT_ID, [
-        { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
-        { source, externalId: 'p1', name: 'Broker' },
-      ])
+      syncAccountMap(db, TENANT_ID, [{ source: 'actual', externalId: 'a1', name: 'Zichtrekening' }, ...parts])
 
-      // A successful read writes both rows.
+      // A successful read writes every row.
       const ok = await netWorthJob.run(ctx())
-      expect(ok).toMatchObject({ accounts: 2, accountsRemoved: 0, totalCents: 500_000 })
+      expect(ok).toMatchObject(written)
       const before = netWorthRows()
-      expect(before).toEqual({ '2026-03-15:a1': 100_000, '2026-03-15:p1': 400_000 })
+      expect(before).toEqual(rows)
 
       // The same day again, with the tracker down: nothing is deleted or rewritten.
       gave.accountsError = new Error('tracker unreachable')
