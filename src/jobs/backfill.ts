@@ -49,7 +49,7 @@
  * than a stored "stop asking about these months" floor, which would then need
  * invalidating the day an older order is imported.
  */
-import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import { selectPortfolioProvider, type PortfolioProvider } from '../adapters/portfolio/provider.ts'
 import type { PortfolioPerformance } from '../adapters/portfolio/types.ts'
 import { config } from '../config.ts'
 import type { Db } from '../db/index.ts'
@@ -117,18 +117,19 @@ type InvestmentHalf =
 async function investmentHalf(
   db: Db,
   tenantId: string,
+  provider: PortfolioProvider,
   contributions: readonly AccountValue[],
   months: readonly string[],
   log: Logger,
 ): Promise<InvestmentHalf> {
-  const rows = contributions.filter((account) => account.source === 'ghostfolio')
+  const rows = contributions.filter((account) => account.source === provider.source)
   if (rows.length === 0) return { kind: 'none' }
 
   const series: AccountSeries[] = []
   for (const target of rows) {
     let performance: PortfolioPerformance
     try {
-      performance = await portfolioProvider(db, tenantId).fetchPortfolioPerformance(
+      performance = await provider.fetchPortfolioPerformance(
         db,
         tenantId,
         'max',
@@ -193,6 +194,7 @@ function targetMonths(
 async function backfillNetWorth(
   db: Db,
   tenantId: string,
+  provider: PortfolioProvider,
   months: readonly string[],
   now: Date,
   log: Logger,
@@ -202,7 +204,7 @@ async function backfillNetWorth(
   // month-ends below, and it means the historical dates are classified by exactly the
   // function that classifies the live one.
   const today = computeNetWorth(dateIn(now, config.TZ), values)
-  const half = await investmentHalf(db, tenantId, today.contributions, months, log)
+  const half = await investmentHalf(db, tenantId, provider, today.contributions, months, log)
 
   if (half.kind === 'unavailable') {
     log.warn(
@@ -263,9 +265,13 @@ async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
     return { months: months.all.length, pending: 0 }
   }
 
+  // A tenant on 'none' has no tracker: nothing to read and nothing to write.
+  const provider = selectPortfolioProvider(db, tenantId)
+  if (provider === null) return { portfolioProvider: 'none' }
+
   let performance: PortfolioPerformance | null = null
   try {
-    performance = await portfolioProvider(db, tenantId).fetchPortfolioPerformance(
+    performance = await provider.fetchPortfolioPerformance(
       db,
       tenantId,
     )
@@ -290,7 +296,7 @@ async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
       ? { written: 0, skipped: 0, half: 'none' as const }
       : performance === null
         ? { written: 0, skipped: months.netWorth.length, half: 'unavailable' as const }
-        : await backfillNetWorth(db, tenantId, months.netWorth, now, log)
+        : await backfillNetWorth(db, tenantId, provider, months.netWorth, now, log)
 
   return {
     months: months.all.length,

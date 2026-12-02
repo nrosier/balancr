@@ -13,7 +13,7 @@
  * what it counted.
  */
 import { fetchAccountBalances, fetchAccounts as fetchActualAccounts } from '../adapters/actual/queries.ts'
-import { portfolioProvider } from '../adapters/portfolio/provider.ts'
+import { selectPortfolioProvider } from '../adapters/portfolio/provider.ts'
 import { config } from '../config.ts'
 import type { Db } from '../db/index.ts'
 import {
@@ -116,20 +116,39 @@ export async function collectAccountValues(
   asOf: Date,
   log: Logger,
 ): Promise<AccountValue[]> {
+  return (await collectAccountValuesChecked(db, tenantId, asOf, log)).values
+}
+
+/**
+ * `collectAccountValues`, plus whether the portfolio read was attempted and failed.
+ *
+ * The nightly pass needs the flag: a failed read looks like "no portfolio accounts" in
+ * the values, and writing that would delete the day's existing portfolio rows (#657, Q2).
+ */
+export async function collectAccountValuesChecked(
+  db: Db,
+  tenantId: string,
+  asOf: Date,
+  log: Logger,
+): Promise<{ values: AccountValue[]; portfolioFailed: boolean }> {
   const rows = loadAccountMap(db, tenantId)
   const values: AccountValue[] = []
 
   values.push(...(await actualValuesAt(db, tenantId, await actualScope(db, tenantId, rows), asOf)))
 
-  const ghostfolioRows = accountMapBySource(rows, 'ghostfolio')
-  if (ghostfolioRows.size > 0) {
+  // A tenant on 'none' has no tracker, so only Actual is valued.
+  const provider = selectPortfolioProvider(db, tenantId)
+  let portfolioFailed = false
+  const portfolioRows =
+    provider === null ? new Map<string, AccountMapRow>() : accountMapBySource(rows, provider.source)
+  if (provider !== null && portfolioRows.size > 0) {
     try {
-      for (const account of toAccountValues(await portfolioProvider(db, tenantId).fetchAccounts(db, tenantId))) {
-        const row = ghostfolioRows.get(account.externalId)
+      for (const account of toAccountValues(await provider.fetchAccounts(db, tenantId))) {
+        const row = portfolioRows.get(account.externalId)
         if (!row) continue
         values.push({
           accountMapId: row.id,
-          source: 'ghostfolio',
+          source: provider.source,
           externalId: row.externalId,
           name: row.name,
           kind: row.kind,
@@ -143,19 +162,26 @@ export async function collectAccountValues(
         })
       }
     } catch (error) {
+      portfolioFailed = true
       log.warn(
-        { err: error },
-        'Ghostfolio accounts unavailable; this snapshot covers Actual only',
+        { err: error, source: provider.source },
+        'portfolio accounts unavailable; this snapshot covers Actual only',
       )
     }
   }
 
-  return values
+  return { values, portfolioFailed }
 }
 
 async function run({ db, tenantId, now, log }: JobContext): Promise<JobDetail> {
   const date = dateIn(now, config.TZ)
-  const values = await collectAccountValues(db, tenantId, now, log)
+  const { values, portfolioFailed } = await collectAccountValuesChecked(db, tenantId, now, log)
+  if (portfolioFailed) {
+    // Writing an Actual-only day would delete that day's portfolio rows, and an outage
+    // must not draw a cliff on the chart: skip the date and keep what is stored (#657, Q2).
+    log.warn('net worth not written: the portfolio read failed, stored rows are kept')
+    return { date, skipped: 'portfolio-read-failed' }
+  }
   const result = computeNetWorth(date, values)
   const stored = persistNetWorth(db, tenantId, result)
 

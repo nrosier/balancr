@@ -24,6 +24,7 @@ import pino from 'pino'
 import { applyMigrations } from '../../src/db/apply-migrations.ts'
 import { createTestDb } from '../../src/db/index.ts'
 import { getSoleTenantId } from '../../src/db/tenant.ts'
+import { importEnvIntegrationsOnce } from '../../src/db/tenant-integrations.ts'
 import type { ProbeReport, ProbeStatus } from '../../src/adapters/portfolio/types.ts'
 import { loadProbe, loadProbes, probeStatuses } from '../../src/jobs/probe-state.ts'
 import { probeJob } from '../../src/jobs/probe.ts'
@@ -72,6 +73,7 @@ beforeEach(() => {
   ctx = createTestDb()
   applyMigrations(ctx.db as never)
   TENANT_ID = getSoleTenantId(ctx.db)
+  importEnvIntegrationsOnce(ctx.db)
   gave.report = report()
   gave.throws = null
   gave.calls = 0

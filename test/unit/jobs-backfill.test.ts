@@ -34,6 +34,7 @@ import { applyMigrations } from '../../src/db/apply-migrations.ts'
 import { createTestDb, type Db } from '../../src/db/index.ts'
 import { portfolioMetrics } from '../../src/db/schema.ts'
 import { getSoleTenantId } from '../../src/db/tenant.ts'
+import { importEnvIntegrationsOnce } from '../../src/db/tenant-integrations.ts'
 import { loadAccountMap, syncAccountMap } from '../../src/domain/aggregate/accounts.ts'
 import { loadNetWorthHistory } from '../../src/domain/aggregate/networth-store.ts'
 import { loadPortfolioValueHistory } from '../../src/domain/portfolio/store.ts'
@@ -151,6 +152,7 @@ beforeEach(() => {
   applyMigrations(ctx.db as never)
   db = ctx.db
   TENANT_ID = getSoleTenantId(db)
+  importEnvIntegrationsOnce(db)
 
   syncAccountMap(db, TENANT_ID, [
     { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
@@ -518,6 +520,7 @@ describe('an install whose budget is younger than the window', () => {
     applyMigrations(ctx.db as never)
     db = ctx.db
     TENANT_ID = getSoleTenantId(db)
+    importEnvIntegrationsOnce(db)
     syncAccountMap(db, TENANT_ID, [
       { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
       { source: 'ghostfolio', externalId: 'g1', name: 'Bolero' },
@@ -537,6 +540,7 @@ describe('an install whose budget is younger than the window', () => {
     applyMigrations(ctx.db as never)
     db = ctx.db
     TENANT_ID = getSoleTenantId(db)
+    importEnvIntegrationsOnce(db)
     syncAccountMap(db, TENANT_ID, [{ source: 'actual', externalId: 'a1', name: 'Zichtrekening' }])
 
     const detail = await run()

@@ -1,0 +1,255 @@
+/**
+ * The portfolio, probe, net-worth and backfill jobs read the per-tenant selector (#657, PR-5a).
+ *
+ *  - A tenant on 'none' skips: no tool call, no probe row, nothing written, no error.
+ *  - A tenant on 'wealthfolio' reaches the Wealthfolio provider, and its probe row is
+ *    keyed 'wealthfolio'.
+ *  - Q2: a failed portfolio read skips writing the day, so the day's existing
+ *    net-worth portfolio rows survive. A successful read still writes the snapshot.
+ *
+ * Every adapter is stubbed at its module boundary; the providers forward to the module
+ * at call time, so the stubs take effect through the real selector.
+ */
+import { eq } from 'drizzle-orm'
+import pino from 'pino'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PortfolioAccounts, ProbeReport } from '../../src/adapters/portfolio/types.ts'
+import { applyMigrations } from '../../src/db/apply-migrations.ts'
+import { createTestDb, type Db } from '../../src/db/index.ts'
+import { netWorthSnapshots, portfolioSnapshots, tenantIntegrations, upstreamProbes } from '../../src/db/schema.ts'
+import { getSoleTenantId } from '../../src/db/tenant.ts'
+import { importEnvIntegrationsOnce } from '../../src/db/tenant-integrations.ts'
+import { loadAccountMap, syncAccountMap } from '../../src/domain/aggregate/accounts.ts'
+import { backfillJob } from '../../src/jobs/backfill.ts'
+import { netWorthJob } from '../../src/jobs/networth.ts'
+import { portfolioJob } from '../../src/jobs/portfolio.ts'
+import { loadProbe, loadProbes } from '../../src/jobs/probe-state.ts'
+import { probeJob } from '../../src/jobs/probe.ts'
+import { noopStep } from '../fixtures/job-context.ts'
+import { seedMonth } from '../fixtures/month.ts'
+
+const log = pino({ level: 'silent' })
+
+type Source = 'ghostfolio' | 'wealthfolio'
+
+/** Per-source answers, and every call made, in order. */
+const gave = {
+  calls: [] as string[],
+  accounts: { ghostfolio: { accounts: [] }, wealthfolio: { accounts: [] } } as Record<Source, PortfolioAccounts>,
+  accountsError: null as Error | null,
+  actualAccounts: [] as { id: string; name: string; offbudget: boolean; closed: boolean; last_reconciled: null }[],
+  balances: {} as Record<string, number>,
+}
+
+const report = (at: Date): ProbeReport => ({
+  status: 'ok',
+  checks: [{ path: 'probe', status: 'ok', detail: 'reachable' }],
+  warnings: [],
+  at,
+})
+
+const details = {
+  holdings: [
+    { symbol: 'VWCE', name: 'All-World', currency: 'EUR', quantity: 2, marketPrice: 100, valueInBaseCurrency: 200, assetClass: 'EQUITY' },
+  ],
+  summary: { currentValueInBaseCurrency: 200 },
+}
+
+function reader(source: Source) {
+  return {
+    fetchPortfolioDetails: () => {
+      gave.calls.push(`${source}:details`)
+      return Promise.resolve(details)
+    },
+    fetchPortfolioPerformance: (_db?: unknown, _t?: string, _range?: string, accountId?: string) => {
+      gave.calls.push(`${source}:performance${accountId === undefined ? '' : `:${accountId}`}`)
+      return Promise.resolve({ chart: [] })
+    },
+    fetchAccounts: () => {
+      gave.calls.push(`${source}:accounts`)
+      if (gave.accountsError !== null) return Promise.reject(gave.accountsError)
+      return Promise.resolve(gave.accounts[source])
+    },
+  }
+}
+
+vi.mock('../../src/adapters/ghostfolio/client.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/adapters/ghostfolio/client.ts')>()),
+  ...reader('ghostfolio'),
+}))
+vi.mock('../../src/adapters/wealthfolio/read.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/adapters/wealthfolio/read.ts')>()),
+  ...reader('wealthfolio'),
+}))
+vi.mock('../../src/adapters/ghostfolio/probe.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/adapters/ghostfolio/probe.ts')>()),
+  probeGhostfolio: () => {
+    gave.calls.push('ghostfolio:probe')
+    return Promise.resolve(report(AT))
+  },
+}))
+vi.mock('../../src/adapters/wealthfolio/probe.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/adapters/wealthfolio/probe.ts')>()),
+  probeWealthfolio: () => {
+    gave.calls.push('wealthfolio:probe')
+    return Promise.resolve(report(AT))
+  },
+}))
+vi.mock('../../src/adapters/actual/queries.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/adapters/actual/queries.ts')>()),
+  fetchAccounts: () => Promise.resolve(gave.actualAccounts),
+  fetchAccountBalances: (_db: Db, _t: string, ids: string[]) =>
+    Promise.resolve(ids.map((accountId) => ({ accountId, balanceCents: gave.balances[accountId] ?? 0 }))),
+}))
+
+const AT = new Date('2026-03-15T02:00:00.000Z')
+
+let db: Db
+let TENANT_ID: string
+
+beforeEach(() => {
+  const ctx = createTestDb()
+  applyMigrations(ctx.db as never)
+  db = ctx.db
+  TENANT_ID = getSoleTenantId(db)
+  importEnvIntegrationsOnce(db)
+  gave.calls = []
+  gave.accountsError = null
+  gave.actualAccounts = [{ id: 'a1', name: 'Zichtrekening', offbudget: false, closed: false, last_reconciled: null }]
+  gave.balances = { a1: 100_000 }
+  const account = { id: 'p1', name: 'Broker', currency: 'EUR', balance: 0, valueInBaseCurrency: 4_000 }
+  gave.accounts = { ghostfolio: { accounts: [account] }, wealthfolio: { accounts: [account] } }
+})
+
+function choose(choice: Source | 'none'): void {
+  db.update(tenantIntegrations).set({ portfolioProvider: choice }).where(eq(tenantIntegrations.tenantId, TENANT_ID)).run()
+}
+
+const ctx = () => ({ db, tenantId: TENANT_ID, now: AT, log, step: noopStep })
+
+/** Net-worth rows for the run's date, by account external id. */
+function netWorthRows(): Record<string, number> {
+  const byId = new Map(loadAccountMap(db, TENANT_ID).map((row) => [row.id, row.externalId]))
+  return Object.fromEntries(
+    db
+      .select()
+      .from(netWorthSnapshots)
+      .where(eq(netWorthSnapshots.tenantId, TENANT_ID))
+      .all()
+      .map((row) => [`${row.date}:${byId.get(row.accountMapId) ?? '?'}`, row.valueCents]),
+  )
+}
+
+describe("a tenant on 'none'", () => {
+  beforeEach(() => {
+    choose('none')
+    syncAccountMap(db, TENANT_ID, [
+      { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
+      { source: 'ghostfolio', externalId: 'p1', name: 'Broker' },
+    ])
+  })
+
+  it('portfolio job skips with no tool call and no snapshot', async () => {
+    expect(await portfolioJob.run(ctx())).toEqual({ portfolioProvider: 'none' })
+    expect(gave.calls).toEqual([])
+    expect(db.select().from(portfolioSnapshots).all()).toEqual([])
+  })
+
+  it('probe job skips with no tool call and no probe row', async () => {
+    expect(await probeJob.run(ctx())).toEqual({ portfolioProvider: 'none' })
+    expect(gave.calls).toEqual([])
+    expect(db.select().from(upstreamProbes).all()).toEqual([])
+  })
+
+  it('net-worth job values Actual only, with no portfolio call', async () => {
+    const detail = await netWorthJob.run(ctx())
+    expect(gave.calls).toEqual([])
+    expect(detail).toMatchObject({ accounts: 1, totalCents: 100_000 })
+    expect(netWorthRows()).toEqual({ '2026-03-15:a1': 100_000 })
+  })
+
+  it('backfill job skips with no portfolio call', async () => {
+    seedMonth(db, TENANT_ID, '2026-01')
+    expect(await backfillJob.run(ctx())).toEqual({ portfolioProvider: 'none' })
+    expect(gave.calls).toEqual([])
+  })
+})
+
+describe("a tenant on 'wealthfolio'", () => {
+  beforeEach(() => {
+    choose('wealthfolio')
+  })
+
+  it('portfolio job reads Wealthfolio only', async () => {
+    const detail = await portfolioJob.run(ctx())
+    expect(gave.calls).toEqual(['wealthfolio:details', 'wealthfolio:performance'])
+    expect(detail).toMatchObject({ date: '2026-03-15', holdings: 1, totalValueCents: 20_000 })
+  })
+
+  it("probe job stores its row under 'wealthfolio'", async () => {
+    await probeJob.run(ctx())
+    expect(gave.calls).toEqual(['wealthfolio:probe'])
+    expect(loadProbes(db, TENANT_ID).map((row) => row.source)).toEqual(['wealthfolio'])
+    expect(loadProbe(db, TENANT_ID, 'wealthfolio')?.status).toBe('ok')
+  })
+
+  it('net-worth job values the Wealthfolio rows, not the Ghostfolio ones', async () => {
+    syncAccountMap(db, TENANT_ID, [
+      { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
+      { source: 'wealthfolio', externalId: 'p1', name: 'Broker' },
+    ])
+    await netWorthJob.run(ctx())
+    expect(gave.calls).toEqual(['wealthfolio:accounts'])
+    expect(netWorthRows()).toEqual({ '2026-03-15:a1': 100_000, '2026-03-15:p1': 400_000 })
+  })
+})
+
+describe('a Ghostfolio tenant with a healthy read', () => {
+  it('writes the same net-worth rows and detail as before the selector', async () => {
+    syncAccountMap(db, TENANT_ID, [
+      { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
+      { source: 'ghostfolio', externalId: 'p1', name: 'Broker' },
+    ])
+    const detail = await netWorthJob.run(ctx())
+    expect(gave.calls).toEqual(['ghostfolio:accounts'])
+    expect(detail).toEqual({
+      date: '2026-03-15',
+      accounts: 2,
+      accountsRemoved: 0,
+      excluded: 0,
+      unresolvedGroups: 0,
+      totalCents: 500_000,
+      liquidCents: 100_000,
+      liquidOnBudgetCents: 100_000,
+      investedCents: 400_000,
+      debtCents: 0,
+    })
+    expect(netWorthRows()).toEqual({ '2026-03-15:a1': 100_000, '2026-03-15:p1': 400_000 })
+  })
+})
+
+describe('a failed portfolio read (Q2)', () => {
+  it.each(['ghostfolio', 'wealthfolio'] as const)(
+    "keeps the day's stored portfolio rows for %s",
+    async (source) => {
+      choose(source)
+      syncAccountMap(db, TENANT_ID, [
+        { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
+        { source, externalId: 'p1', name: 'Broker' },
+      ])
+
+      // A successful read writes both rows.
+      const ok = await netWorthJob.run(ctx())
+      expect(ok).toMatchObject({ accounts: 2, accountsRemoved: 0, totalCents: 500_000 })
+      const before = netWorthRows()
+      expect(before).toEqual({ '2026-03-15:a1': 100_000, '2026-03-15:p1': 400_000 })
+
+      // The same day again, with the tracker down: nothing is deleted or rewritten.
+      gave.accountsError = new Error('tracker unreachable')
+      gave.balances = { a1: 90_000 }
+      const failed = await netWorthJob.run(ctx())
+      expect(failed).toEqual({ date: '2026-03-15', skipped: 'portfolio-read-failed' })
+      expect(netWorthRows()).toEqual(before)
+    },
+  )
+})
