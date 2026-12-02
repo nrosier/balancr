@@ -122,7 +122,7 @@ function logWarnings(operation: string, warnings: readonly string[]): void {
 function refusedRange(): WealthfolioError {
   // Fixed text: the range is not echoed.
   return new WealthfolioError(
-    'refused: only the full history (range max) is read from Wealthfolio',
+    'refused: only the full history (range max, or no range) is read from Wealthfolio',
     '/mcp',
     'refused',
   )

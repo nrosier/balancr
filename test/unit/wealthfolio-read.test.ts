@@ -15,9 +15,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const flags = vi.hoisted(() => ({
   dropD: false,
+  /** Lists the accounts in reverse order, so B (the younger account) comes before A. */
+  reverseAccounts: false,
   scopeSwap: false,
   emptyHistory: false,
-  shiftPerformanceStart: false,
+  /** When set, every `get_performance` answer reports this `periodStartDate`. */
+  shiftPerformanceStart: null as string | null,
+  /** When set, window 1 (the one ending today) of this account's history comes back empty. */
+  emptyFirstWindowFor: null as string | null,
+  /** When set, the details mapper's warnings are replaced by this many synthetic sentences. */
+  syntheticWarnings: 0,
   warns: [] as unknown[][],
 }))
 
@@ -44,9 +51,9 @@ vi.mock('../../src/adapters/wealthfolio/client.ts', async (importOriginal) => {
     ...real,
     fetchAccountsRaw: async (...args: Parameters<typeof real.fetchAccountsRaw>) => {
       const answer = await real.fetchAccountsRaw(...args)
-      return flags.dropD
-        ? { ...answer, accounts: answer.accounts.filter((a) => a.id !== D_ID) }
-        : answer
+      let accounts = flags.dropD ? answer.accounts.filter((a) => a.id !== D_ID) : answer.accounts
+      if (flags.reverseAccounts) accounts = [...accounts].reverse()
+      return { ...answer, accounts }
     },
     fetchHoldingsRaw: async (...args: Parameters<typeof real.fetchHoldingsRaw>) => {
       const answer = await real.fetchHoldingsRaw(...args)
@@ -54,11 +61,29 @@ vi.mock('../../src/adapters/wealthfolio/client.ts', async (importOriginal) => {
     },
     fetchValuationHistoryRaw: async (...args: Parameters<typeof real.fetchValuationHistoryRaw>) => {
       const answer = await real.fetchValuationHistoryRaw(...args)
-      return flags.emptyHistory ? { ...answer, valuations: [] } : answer
+      const [, , accountId, , endDate] = args
+      const emptyFirst = flags.emptyFirstWindowFor === accountId && endDate === '2026-12-02'
+      return flags.emptyHistory || emptyFirst ? { ...answer, valuations: [] } : answer
     },
     fetchPerformanceRaw: async (...args: Parameters<typeof real.fetchPerformanceRaw>) => {
       const answer = await real.fetchPerformanceRaw(...args)
-      return flags.shiftPerformanceStart ? { ...answer, periodStartDate: '2025-01-01' } : answer
+      return flags.shiftPerformanceStart === null
+        ? answer
+        : { ...answer, periodStartDate: flags.shiftPerformanceStart }
+    },
+  }
+})
+
+// A spy over the real details mapper: only the warning list is replaced, and only when asked.
+vi.mock('../../src/adapters/wealthfolio/map.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/adapters/wealthfolio/map.ts')>()
+  return {
+    ...real,
+    mapPortfolioDetails: (...args: Parameters<typeof real.mapPortfolioDetails>) => {
+      const mapped = real.mapPortfolioDetails(...args)
+      if (flags.syntheticWarnings === 0) return mapped
+      const warnings = Array.from({ length: flags.syntheticWarnings }, (_, i) => `synthetic warning ${i + 1}`)
+      return { ...mapped, warnings }
     },
   }
 })
@@ -82,9 +107,12 @@ const TODAY = new Date('2026-12-02T12:00:00Z')
 
 beforeEach(async () => {
   flags.dropD = false
+  flags.reverseAccounts = false
   flags.scopeSwap = false
   flags.emptyHistory = false
-  flags.shiftPerformanceStart = false
+  flags.shiftPerformanceStart = null
+  flags.emptyFirstWindowFor = null
+  flags.syntheticWarnings = 0
   flags.warns.length = 0
   resetWealthfolioSession()
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -283,9 +311,41 @@ describe('history windows and the first activity date', () => {
   })
 
   it('refuses max when the answer starts after the first activity read from history', async () => {
-    flags.shiftPerformanceStart = true
+    flags.shiftPerformanceStart = '2025-01-01'
     const error = await failure(() => fetchPortfolioPerformance(ctx.db, ctx.tenantId, undefined, A))
     expect(error.kind).toBe('shape')
+  })
+
+  // The derived first-activity date has no accessor; it is observed through the mapper's check
+  // that the answer's `periodStartDate` is on or before it.
+  describe.each([
+    { name: 'account A', accountId: A, dropD: false, reverse: false, first: '2024-08-01', before: '2024-07-31', after: '2024-08-02' },
+    { name: 'account B', accountId: B, dropD: false, reverse: false, first: '2025-11-15', before: '2025-11-14', after: '2025-11-16' },
+    // The minimum across A and B. Listed B first, so the first account's own date (B's,
+    // 2025-11-15) is not the answer either.
+    { name: 'the portfolio (minimum across A and B)', accountId: undefined, dropD: true, reverse: false, first: '2024-08-01', before: '2024-07-31', after: '2024-08-02' },
+    { name: 'the portfolio listed B first (still the minimum)', accountId: undefined, dropD: true, reverse: true, first: '2024-08-01', before: '2024-07-31', after: '2024-08-02' },
+  ])('first activity date of $name', ({ accountId, dropD, reverse, first, before, after }) => {
+    const read = () => fetchPortfolioPerformance(ctx.db, ctx.tenantId, undefined, accountId)
+
+    it('refuses an answer that starts one day after it', async () => {
+      flags.dropD = dropD
+      flags.reverseAccounts = reverse
+      flags.shiftPerformanceStart = after
+      const error = await failure(read)
+      expect(error.kind).toBe('shape')
+      expect(error.message).toContain('starts after the first activity date')
+    })
+
+    it.each([
+      ['on', first],
+      ['one day before', before],
+    ])('accepts an answer that starts %s it', async (_label, start) => {
+      flags.dropD = dropD
+      flags.reverseAccounts = reverse
+      flags.shiftPerformanceStart = start
+      await expect(read()).resolves.toHaveProperty('chart')
+    })
   })
 
   it('never invents a first activity date: with no history, max is refused', async () => {
@@ -295,7 +355,52 @@ describe('history windows and the first activity date', () => {
   })
 })
 
+describe('the history walk assumption', () => {
+  // Accepted assumption (decision of 2026-12-02): the walk stops at the first empty window, so
+  // a mid-history gap of more than 400 days hides everything older. To be confirmed on the
+  // owner's real instance.
+  it('accepted assumption: an empty window 1 ends the walk even when window 2 has data, so no history is read', async () => {
+    flags.emptyFirstWindowFor = A
+    const error = await failure(() => fetchPortfolioPerformance(ctx.db, ctx.tenantId, undefined, A))
+    // No history means no first activity date, so there is no chart to return: max is refused.
+    expect(error.kind).toBe('refused')
+    // Window 2 is never requested, although the fake would have answered it with data.
+    expect(argsOf('get_valuation_history')).toEqual([
+      { accountId: A, startDate: '2025-10-29', endDate: '2026-12-02' },
+    ])
+  })
+})
+
 describe('performance', () => {
+  it('reads the portfolio without an account id: the stitched sum of A and B, and no TWR', async () => {
+    flags.dropD = true
+    const out = await fetchPortfolioPerformance(ctx.db, ctx.tenantId)
+
+    expect(toolCount()).toEqual({
+      get_accounts: 1,
+      get_holdings: 2,
+      get_valuation_history: 6,
+      get_performance: 1,
+    })
+    expect(argsOf('get_holdings').map((a) => a['accountId'])).toEqual([A, B])
+    expect(argsOf('get_performance')).toEqual([{ period: 'ALL' }])
+
+    // The union of dates starts at A's first activity and ends today.
+    expect(out.chart).toHaveLength(854)
+    expect(out.chart[0]?.date).toBe('2024-08-01')
+    expect(out.chart.at(-1)?.date).toBe('2026-12-02')
+    expect(out.performance).toBeUndefined()
+
+    // One log line, with the omission sentence once, and no id, name or amount in it.
+    expect(flags.warns).toHaveLength(1)
+    const logged = flags.warns[0] as [{ operation: string; count: number; warnings: string[] }, string]
+    expect(logged[0].warnings.filter((w) => w.startsWith('TWR omitted: an account is excluded'))).toHaveLength(1)
+    const text = JSON.stringify(flags.warns[0])
+    expect(text).not.toMatch(/0{8}-0{4}-4000/)
+    expect(text).not.toContain('Synthetic')
+    expect(text).not.toMatch(/\d+\.\d{2}/)
+  })
+
   it("passes each account's own holdings answer, so the series is that account's and only its", async () => {
     const a = await fetchPortfolioPerformance(ctx.db, ctx.tenantId, undefined, A)
     const b = await fetchPortfolioPerformance(ctx.db, ctx.tenantId, undefined, B)
@@ -340,6 +445,7 @@ describe('performance', () => {
     for (const range of ['1Y', '1d', '5y', 'ytd', '']) {
       const error = await failure(() => fetchPortfolioPerformance(ctx.db, ctx.tenantId, range, A))
       expect(error.kind).toBe('refused')
+      expect(error.message).toContain('only the full history (range max, or no range) is read from Wealthfolio')
       expect(error.message).not.toContain(range === '' ? '\u0000' : range)
     }
     expect(fake.requests).toHaveLength(0)
@@ -366,6 +472,19 @@ describe('warnings', () => {
     expect(logged).not.toContain('Synthetic')
     expect(logged).not.toContain(TEST_PAT)
     expect(logged).not.toMatch(/\d+\.\d{2}/)
+  })
+
+  it('caps the logged sentences at 20 and records the real count', async () => {
+    // Built with a spy over the real details mapper (see the mock above): it keeps the real
+    // result and replaces only the warning list with 25 fixed synthetic sentences.
+    flags.dropD = true
+    flags.syntheticWarnings = 25
+    await fetchPortfolioDetails(ctx.db, ctx.tenantId)
+    expect(flags.warns).toHaveLength(1)
+    const [fields] = flags.warns[0] as [{ count: number; warnings: string[] }]
+    expect(fields.count).toBe(25)
+    expect(fields.warnings).toHaveLength(20)
+    expect(fields.warnings[19]).toBe('synthetic warning 20')
   })
 
   it('logs nothing when there is nothing to say', async () => {
