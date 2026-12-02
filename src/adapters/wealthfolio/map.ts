@@ -182,7 +182,11 @@ export interface PortfolioInput {
   readonly baseCurrency: string
   readonly accounts: WealthfolioAccounts
   readonly cash: WealthfolioCashBalances
-  /** One `get_holdings` answer per included account, keyed by account id. */
+  /**
+   * One `get_holdings` answer per included account, keyed by account id. Each answer must be
+   * fetched with accountId equal to its key; never use the all-accounts answer; an answer whose
+   * accountScope differs is refused. The 100-row cap applies per account.
+   */
   readonly holdings: ReadonlyMap<string, WealthfolioHoldings>
   /** One `get_asset_taxonomy_assignments` answer per asset, keyed by asset id. */
   readonly assignments: ReadonlyMap<string, WealthfolioTaxonomyAssignments>

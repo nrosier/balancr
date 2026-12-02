@@ -1578,9 +1578,9 @@ describe('map.ts exports and source', () => {
     expect(code).not.toMatch(/\bnode:(http|https|net|tls|dgram)\b/)
   })
 
-  it('is the only new source file in the adapter directory that is not already there', () => {
+  it('has exactly these source files in the adapter directory (read.ts added in PR-4C)', () => {
     const files = readdirSync('src/adapters/wealthfolio').filter((name) => name.endsWith('.ts')).sort()
-    expect(files).toEqual(['allowlist.ts', 'classes.ts', 'client.ts', 'map.ts', 'probe.ts', 'types.ts'])
+    expect(files).toEqual(['allowlist.ts', 'classes.ts', 'client.ts', 'map.ts', 'probe.ts', 'read.ts', 'types.ts'])
   })
 })
 
