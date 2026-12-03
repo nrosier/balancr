@@ -191,7 +191,8 @@
   },
   "source": {
     "actual": "Actual Budget",
-    "ghostfolio": "Ghostfolio"
+    "ghostfolio": "Ghostfolio",
+    "wealthfolio": "Wealthfolio"
   },
   "step": {
     "accounts": "Accounts",

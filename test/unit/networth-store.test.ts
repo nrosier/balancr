@@ -337,3 +337,42 @@ describe('loadOnBudgetAccounts', () => {
     expect(loadOnBudgetAccounts(ctx.db, TENANT_ID)).toEqual([])
   })
 })
+
+describe('a Wealthfolio part linked to an off-budget Actual twin (#657)', () => {
+  beforeEach(() => {
+    syncAccountMap(ctx.db, TENANT_ID, [{ source: 'wealthfolio', externalId: 'w1#cash', name: 'Broker' }])
+    ids = Object.fromEntries(loadAccountMap(ctx.db, TENANT_ID).map((row) => [row.externalId, row.id]))
+  })
+
+  const part = (valueCents: number, actualTwinId: string | null): AccountValue => ({
+    ...account('w1#cash', valueCents),
+    source: 'wealthfolio',
+    kind: 'cash',
+    actualTwinId,
+  })
+
+  it('writes no snapshot row for a linked part', () => {
+    persistNetWorth(
+      ctx.db,
+      TENANT_ID,
+      computeNetWorth('2026-03-01', [account('a2', 1_352_139, { offBudget: true }), part(627_575, ids.a2 as string)]),
+    )
+    expect(rows().map((row) => row.accountMapId)).toEqual([ids.a2])
+  })
+
+  it('drops an on-budget part once it is linked to its counted off-budget twin', () => {
+    // Written while unlinked, linked afterwards: the on-budget list must resolve the link
+    // across the budget split, or the part reappears beside the twin it mirrors.
+    persistNetWorth(
+      ctx.db,
+      TENANT_ID,
+      computeNetWorth('2026-03-01', [account('a2', 1_352_139, { offBudget: true }), part(627_575, null)]),
+    )
+    expect(loadOnBudgetAccounts(ctx.db, TENANT_ID).map((row) => row.accountMapId)).toEqual([ids['w1#cash']])
+
+    ctx.db.update(accountMap).set({ actualTwinId: ids.a2 as string }).where(eq(accountMap.id, ids['w1#cash'] as string)).run()
+
+    expect(loadOnBudgetAccounts(ctx.db, TENANT_ID)).toEqual([])
+    expect(loadOffBudgetAccounts(ctx.db, TENANT_ID).map((row) => row.accountMapId)).toEqual([ids.a2])
+  })
+})

@@ -34,10 +34,15 @@ export interface AccountValue {
   isSourceOfTruth: boolean
   /** Absent (or `false`) for a Ghostfolio account, which has no such concept. */
   offBudget?: boolean
+  /**
+   * Wealthfolio parts only (#657): the `account_map.id` of the Actual row that already
+   * counts this money. Absent or null everywhere else. See `resolveInclusion`.
+   */
+  actualTwinId?: string | null
 }
 
 /** As a const array too, so the API schema's `z.enum` can share this vocabulary. */
-export const EXCLUSION_REASONS = ['not_included', 'deduped', 'no_source_of_truth'] as const
+export const EXCLUSION_REASONS = ['not_included', 'deduped', 'no_source_of_truth', 'mirrored'] as const
 
 export type ExclusionReason =
   /** `include_in_net_worth` is off for this account. */
@@ -46,6 +51,8 @@ export type ExclusionReason =
   | 'deduped'
   /** Its dedupe group has no source of truth, so nothing in it was counted. */
   | 'no_source_of_truth'
+  /** A Wealthfolio part linked to an Actual account that is counted that day (#657). */
+  | 'mirrored'
 
 export interface Exclusion {
   accountMapId: string
@@ -103,12 +110,14 @@ export interface NetWorthResult extends NetWorthSummary {
  */
 export const LIQUID: ReadonlySet<AccountKind> = new Set(['checking', 'savings', 'cash'])
 
-/** The three `account_map` fields that decide inclusion, nothing else. */
+/** The `account_map` fields that decide inclusion, nothing else. */
 export interface Includable {
   accountMapId: string
   includeInNetWorth: boolean
   dedupeGroup: string | null
   isSourceOfTruth: boolean
+  /** The explicit Actual-to-Wealthfolio link (#657); absent or null when unlinked. */
+  actualTwinId?: string | null
 }
 
 /**
@@ -158,7 +167,29 @@ export function resolveInclusion<T extends Includable>(
     kept.push(account)
   }
 
-  return { included: kept, excluded, unresolvedGroups }
+  // The explicit link (#657). With no link anywhere the dedupe result stands as it is,
+  // which is every Ghostfolio tenant and every unlinked Wealthfolio one.
+  if (!kept.some((account) => hasTwin(account))) {
+    return { included: kept, excluded, unresolvedGroups }
+  }
+  // A linked part steps aside only while its Actual twin is itself counted, so on a day
+  // the twin is absent, switched off or deduped away the parts count instead (O6). The
+  // targets are kept rows that carry no link themselves: only an Actual row is ever
+  // linked to, and a cycle written by hand must not make both rows vanish.
+  const targets = new Set(kept.filter((account) => !hasTwin(account)).map((account) => account.accountMapId))
+  const counted: T[] = []
+  for (const account of kept) {
+    if (hasTwin(account) && targets.has(account.actualTwinId)) {
+      excluded.set(account.accountMapId, 'mirrored')
+      continue
+    }
+    counted.push(account)
+  }
+  return { included: counted, excluded, unresolvedGroups }
+}
+
+function hasTwin<T extends Includable>(account: T): account is T & { actualTwinId: string } {
+  return account.actualTwinId !== undefined && account.actualTwinId !== null
 }
 
 export function computeNetWorth(date: string, accounts: readonly AccountValue[]): NetWorthResult {

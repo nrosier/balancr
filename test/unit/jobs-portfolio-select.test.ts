@@ -19,7 +19,12 @@ import { createTestDb, type Db } from '../../src/db/index.ts'
 import { netWorthSnapshots, portfolioSnapshots, tenantIntegrations, upstreamProbes } from '../../src/db/schema.ts'
 import { getSoleTenantId } from '../../src/db/tenant.ts'
 import { importEnvIntegrationsOnce } from '../../src/db/tenant-integrations.ts'
-import { loadAccountMap, syncAccountMap } from '../../src/domain/aggregate/accounts.ts'
+import {
+  loadAccountMap,
+  setMirroredAccount,
+  syncAccountMap,
+  updateAccountMap,
+} from '../../src/domain/aggregate/accounts.ts'
 import { backfillJob } from '../../src/jobs/backfill.ts'
 import { netWorthJob } from '../../src/jobs/networth.ts'
 import { portfolioJob } from '../../src/jobs/portfolio.ts'
@@ -278,6 +283,82 @@ describe("a tenant on 'wealthfolio'", () => {
     expect(gave.calls).toEqual(['wealthfolio:performance'])
     expect(detail).toMatchObject({ snapshotsWritten: 0, netWorthBackfill: 'skipped-wealthfolio' })
     expect(db.select().from(netWorthSnapshots).all()).toEqual([])
+  })
+})
+
+describe('a Wealthfolio account linked to its Actual twin (#657)', () => {
+  /** The off-budget Actual mirror of account A, the same 13521.39. */
+  const MIRROR = { id: 'a2', name: 'Broker', offbudget: true, closed: false, last_reconciled: null }
+
+  const idOf = (externalId: string): string => {
+    const row = loadAccountMap(db, TENANT_ID).find((candidate) => candidate.externalId === externalId)
+    if (row === undefined) throw new Error(`no row for ${externalId}`)
+    return row.id
+  }
+  const link = (id = 'p1') =>
+    setMirroredAccount(db, TENANT_ID, idOf('a2'), [idOf(`${id}#holdings`), idOf(`${id}#cash`)], true)
+
+  beforeEach(() => {
+    choose('wealthfolio')
+    gave.actualAccounts = [...gave.actualAccounts, MIRROR]
+    gave.balances = { a1: 100_000, a2: 1_352_139 }
+    syncAccountMap(db, TENANT_ID, [
+      { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
+      { source: 'actual', externalId: 'a2', name: 'Broker', offBudget: true },
+      ...wealthfolioParts(),
+    ])
+  })
+
+  it('double counts the money while unlinked: 2704278 beside the current account', async () => {
+    expect(await netWorthJob.run(ctx())).toMatchObject({ accounts: 4, totalCents: 100_000 + 2_704_278 })
+  })
+
+  it('counts the money once when linked: 1352139, and writes no part row', async () => {
+    link()
+    const detail = await netWorthJob.run(ctx())
+    expect(detail).toMatchObject({ accounts: 2, excluded: 2, totalCents: 100_000 + 1_352_139 })
+    expect(netWorthRows()).toEqual({ '2026-03-15:a1': 100_000, '2026-03-15:a2': 1_352_139 })
+  })
+
+  it('still writes the Actual day of a fully linked tenant when the read fails', async () => {
+    link()
+    await netWorthJob.run(ctx())
+    gave.accountsError = new Error('tracker unreachable')
+    gave.balances = { a1: 90_000, a2: 1_352_000 }
+    const detail = await netWorthJob.run(ctx())
+    expect(detail).toMatchObject({ accounts: 2, totalCents: 90_000 + 1_352_000 })
+    expect(netWorthRows()).toEqual({ '2026-03-15:a1': 90_000, '2026-03-15:a2': 1_352_000 })
+  })
+
+  it('keeps the skip when another counted Wealthfolio account is unlinked', async () => {
+    gave.accounts.wealthfolio = { accounts: [WF_ACCOUNT_A, { ...WF_ACCOUNT_A, id: 'p2' }] }
+    syncAccountMap(db, TENANT_ID, [
+      { source: 'actual', externalId: 'a1', name: 'Zichtrekening' },
+      { source: 'actual', externalId: 'a2', name: 'Broker', offBudget: true },
+      ...wealthfolioParts(),
+      ...wealthfolioParts('p2'),
+    ])
+    link()
+    await netWorthJob.run(ctx())
+    const before = netWorthRows()
+    gave.accountsError = new Error('tracker unreachable')
+    expect(await netWorthJob.run(ctx())).toEqual({ date: '2026-03-15', skipped: 'portfolio-read-failed' })
+    expect(netWorthRows()).toEqual(before)
+  })
+
+  it('counts the parts when the linked Actual account is not counted (O6), and keeps the skip on failure', async () => {
+    link()
+    updateAccountMap(db, TENANT_ID, idOf('a2'), { includeInNetWorth: false })
+    expect(await netWorthJob.run(ctx())).toMatchObject({ totalCents: 100_000 + 1_352_139 })
+    expect(netWorthRows()).toEqual({
+      '2026-03-15:a1': 100_000,
+      '2026-03-15:p1#holdings': 724_564,
+      '2026-03-15:p1#cash': 627_575,
+    })
+    const before = netWorthRows()
+    gave.accountsError = new Error('tracker unreachable')
+    expect(await netWorthJob.run(ctx())).toEqual({ date: '2026-03-15', skipped: 'portfolio-read-failed' })
+    expect(netWorthRows()).toEqual(before)
   })
 })
 

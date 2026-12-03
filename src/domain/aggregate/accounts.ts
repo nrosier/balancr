@@ -291,8 +291,12 @@ export function dedupeCandidates(
   const ungrouped = rows.filter((row) => row.dedupeGroup === null)
   // An Actual account that does not count toward net worth cannot be half of a double
   // count, so proposing a group for it would be noise under a heading that says
-  // "possibly counted twice".
-  const mirrors = ungrouped.filter((row) => row.source === 'actual' && row.includeInNetWorth)
+  // "possibly counted twice". Nor can one a Wealthfolio account is linked to (#657): it
+  // already says which money it is, and grouping it would mix the two mechanisms.
+  const linked = linkedActualIds(rows)
+  const mirrors = ungrouped.filter(
+    (row) => row.source === 'actual' && row.includeInNetWorth && !linked.has(row.id),
+  )
   if (mirrors.length === 0) return []
 
   const candidates: DedupeCandidate[] = []
@@ -335,29 +339,70 @@ export function dedupeCandidates(
 }
 
 /**
- * Refuses a Wealthfolio part as the truth of any group that also holds an Actual row.
+ * Refuses any group that holds a Wealthfolio part together with an Actual row (#657, O1).
  *
  * A part is only half of a Wealthfolio account, while the Actual row beside it is
- * typically the whole-account mirror. Counting the part drops the other half, or, with
- * a cash-only Actual twin, counts the wrong amount: net worth moves with no symptom
- * (#657, decision F1). So a Wealthfolio part never counts in a group with an Actual
- * row, whether one part or both are present. Accepted cost: a genuine cash-only twin
- * can no longer be grouped with a Wealthfolio part as the truth; the owner tracks that
- * case differently. A Wealthfolio part may still be grouped with another Wealthfolio
- * part, and Ghostfolio groups are unaffected.
+ * typically the whole-account mirror. With a part as the truth the other half drops out
+ * or the wrong amount counts; with the Actual row as the truth the part not in the group
+ * keeps counting beside it. Either way net worth moves with no symptom. The answer for
+ * "this Actual account is that Wealthfolio account" is the explicit link,
+ * `setMirroredAccount`, which moves both parts together, so the refusal points there.
+ *
+ * Accepted cost (F1): a genuine cash-only twin cannot be grouped with a Wealthfolio
+ * part. Wealthfolio parts may still be grouped with each other, and groups of Actual
+ * and Ghostfolio rows are unaffected.
  */
-export class PartAsTruthError extends Error {
+export class PartWithActualGroupError extends Error {
   constructor() {
-    super('a Wealthfolio account part cannot be the source of truth in a group with an Actual account')
-    this.name = 'PartAsTruthError'
+    super(
+      'a Wealthfolio account part cannot be grouped with an Actual account; link the Actual account to the Wealthfolio account instead',
+    )
+    this.name = 'PartWithActualGroupError'
   }
 }
 
-function refusePartAsTruth(members: readonly AccountMapRow[], sourceOfTruthId: string): void {
-  const truth = members.find((row) => row.id === sourceOfTruthId)
-  if (truth === undefined || truth.source !== 'wealthfolio') return
+function refusePartWithActual(members: readonly AccountMapRow[]): void {
+  if (!members.some((row) => row.source === 'wealthfolio')) return
   if (!members.some((row) => row.source === 'actual')) return
-  throw new PartAsTruthError()
+  throw new PartWithActualGroupError()
+}
+
+/**
+ * Refuses grouping a row that is the Actual twin of a live link (#657). Its link already
+ * says "this Actual row is that Wealthfolio account", so a group with another Actual
+ * row would count the same money twice, or drop the twin and with it the link.
+ * Fixed text, no ids.
+ */
+export class LinkedTwinGroupError extends Error {
+  constructor() {
+    super('an Actual account linked to a Wealthfolio account cannot be grouped; remove the link first')
+    this.name = 'LinkedTwinGroupError'
+  }
+}
+
+function refuseLinkedTwin(members: readonly AccountMapRow[], linked: ReadonlySet<string>): void {
+  if (members.some((row) => row.source === 'actual' && linked.has(row.id))) {
+    throw new LinkedTwinGroupError()
+  }
+}
+
+function tenantLinkedActualIds(tx: Transaction, tenantId: string): Set<string> {
+  return linkedActualIds(
+    tx
+      .select()
+      .from(accountMap)
+      .where(and(eq(accountMap.tenantId, tenantId), eq(accountMap.source, 'wealthfolio')))
+      .all(),
+  )
+}
+
+/** The Actual rows some Wealthfolio part names as its twin. */
+function linkedActualIds(rows: readonly AccountMapRow[]): Set<string> {
+  return new Set(
+    rows.flatMap((row) =>
+      row.source === 'wealthfolio' && row.actualTwinId !== null ? [row.actualTwinId] : [],
+    ),
+  )
 }
 
 /** Marks rows as belonging to one group, with `sourceOfTruthId` the one that counts. */
@@ -381,7 +426,8 @@ export function setDedupeGroup(
       .from(accountMap)
       .where(and(inArray(accountMap.id, [...accountMapIds]), eq(accountMap.tenantId, tenantId)))
       .all()
-    refusePartAsTruth(members, sourceOfTruthId)
+    refusePartWithActual(members)
+    refuseLinkedTwin(members, tenantLinkedActualIds(tx, tenantId))
     tx.update(accountMap)
       .set({ dedupeGroup: group, isSourceOfTruth: false })
       .where(and(inArray(accountMap.id, [...accountMapIds]), eq(accountMap.tenantId, tenantId)))
@@ -646,8 +692,11 @@ export function normaliseAccountName(name: string): string {
  */
 export function deriveMirrors(rows: readonly AccountMapRow[]): DerivedMirror[] {
   const ungrouped = rows.filter((row) => row.dedupeGroup === null)
+  const linked = linkedActualIds(rows)
   const byName = new Map<string, { actual: AccountMapRow[]; ghostfolio: AccountMapRow[] }>()
   for (const row of ungrouped) {
+    // An Actual row a Wealthfolio account is linked to is spoken for (#657).
+    if (linked.has(row.id)) continue
     // Only cash mirrors are matched. A Ghostfolio account that holds positions is a
     // portfolio, and the Actual account with the same name is a different question
     // — the one #131 is about, where the balances agree because both are synced.
@@ -715,6 +764,14 @@ export function applyDerivedMirror(
     // either this same conclusion or a better-informed one.
     if (pair.some((row) => row.dedupeGroup !== null)) return null
     if (pair.some((row) => decidedFields(row).has('dedupeGroup'))) return null
+    // Re-checked here, not only in `deriveMirrors`: a link set between deriving the pair
+    // and applying it would otherwise be grouped over (#657).
+    const linked = tx
+      .select({ id: accountMap.id })
+      .from(accountMap)
+      .where(and(eq(accountMap.tenantId, tenantId), eq(accountMap.actualTwinId, mirror.actualId)))
+      .all()
+    if (linked.length > 0) return null
 
     const group = crypto.randomUUID()
     tx.update(accountMap)
@@ -749,12 +806,13 @@ export function setSourceOfTruth(db: Db, tenantId: string, id: string): AccountM
     if (row === undefined) return null
 
     if (row.dedupeGroup !== null) {
+      refuseLinkedTwin([row], tenantLinkedActualIds(tx, tenantId))
       const group = tx
         .select()
         .from(accountMap)
         .where(and(eq(accountMap.dedupeGroup, row.dedupeGroup), eq(accountMap.tenantId, tenantId)))
         .all()
-      refusePartAsTruth(group, id)
+      refusePartWithActual(group)
       tx.update(accountMap)
         .set({ isSourceOfTruth: false })
         .where(and(eq(accountMap.dedupeGroup, row.dedupeGroup), eq(accountMap.tenantId, tenantId)))
@@ -872,5 +930,111 @@ export function unlinkGroup(db: Db, tenantId: string, id: string): AccountMapRow
       .from(accountMap)
       .where(and(inArray(accountMap.id, ids), eq(accountMap.tenantId, tenantId)))
       .all()
+  })
+}
+
+// ---------------------------------------------------------------------------
+//  The explicit Actual-to-Wealthfolio link (#657)
+// ---------------------------------------------------------------------------
+
+/**
+ * Why a link was refused, as a kind the route maps to a status code.
+ *
+ * - `invalid`: the request names something that cannot be linked: not exactly the two
+ *   parts of one Wealthfolio account, or a target that is not an Actual row (400).
+ * - `not_found`: an id that names no row of this tenant (404).
+ * - `conflict`: a part is already linked to a different Actual row (409).
+ *
+ * The message is fixed text with no id, name or amount in it.
+ */
+export type MirrorLinkRefusal = 'invalid' | 'not_found' | 'conflict'
+
+const MIRROR_LINK_MESSAGES: Record<MirrorLinkRefusal, string> = {
+  invalid: 'Link both parts of one Wealthfolio account to one Actual account.',
+  not_found: 'No such account.',
+  conflict: 'That Wealthfolio account is already linked to another Actual account. Unlink it there first.',
+}
+
+export class MirrorLinkError extends Error {
+  readonly kind: MirrorLinkRefusal
+  constructor(kind: MirrorLinkRefusal) {
+    super(MIRROR_LINK_MESSAGES[kind])
+    this.name = 'MirrorLinkError'
+    this.kind = kind
+  }
+}
+
+export interface MirrorLinkResult {
+  /** The two part rows before the write, in the order the ids were given. */
+  before: AccountMapRow[]
+  /** The same two rows after it. */
+  after: AccountMapRow[]
+}
+
+/**
+ * Links (or unlinks) one Wealthfolio account to the Actual account that already counts
+ * the same money, so the pair counts once (#657).
+ *
+ * Per Wealthfolio account, never per part (O3): `partIds` must be exactly the holdings
+ * and cash rows of one Wealthfolio account, and both move together. Several Wealthfolio
+ * accounts may be linked to one Actual row (O5), each once: a part already linked to a
+ * different Actual row is refused rather than moved, so a link is never re-pointed by
+ * accident. Unlinking names the same Actual row it was linked to.
+ *
+ * What the link does to net worth lives in `resolveInclusion`: while the Actual row is
+ * counted the parts are excluded as `mirrored`, and on a day it is not they count (O6).
+ * Past snapshots are not touched (O4).
+ */
+export function setMirroredAccount(
+  db: Db,
+  tenantId: string,
+  actualId: string,
+  partIds: readonly string[],
+  linked: boolean,
+): MirrorLinkResult {
+  return db.transaction((tx) => {
+    const ids = [actualId, ...partIds]
+    const found = tx
+      .select()
+      .from(accountMap)
+      .where(and(inArray(accountMap.id, ids), eq(accountMap.tenantId, tenantId)))
+      .all()
+    const byId = new Map(found.map((row) => [row.id, row]))
+    if (ids.some((id) => !byId.has(id))) throw new MirrorLinkError('not_found')
+
+    const target = byId.get(actualId) as AccountMapRow
+    if (target.source !== 'actual') throw new MirrorLinkError('invalid')
+
+    const parts = partIds.map((id) => byId.get(id) as AccountMapRow)
+    const parsed = parts.map((row) => (row.source === 'wealthfolio' ? parsePartExternalId(row.externalId) : null))
+    const [first, second] = parsed
+    const onePair =
+      parts.length === 2 &&
+      first !== null &&
+      first !== undefined &&
+      second !== null &&
+      second !== undefined &&
+      first.accountId === second.accountId &&
+      first.part !== second.part
+    if (!onePair) throw new MirrorLinkError('invalid')
+
+    if (parts.some((row) => row.actualTwinId !== null && row.actualTwinId !== actualId)) {
+      throw new MirrorLinkError('conflict')
+    }
+
+    tx.update(accountMap)
+      .set({ actualTwinId: linked ? actualId : null })
+      .where(and(inArray(accountMap.id, [...partIds]), eq(accountMap.tenantId, tenantId)))
+      .run()
+
+    const after = new Map(
+      tx
+        .select()
+        .from(accountMap)
+        .where(and(inArray(accountMap.id, [...partIds]), eq(accountMap.tenantId, tenantId)))
+        .all()
+        .map((row) => [row.id, row]),
+    )
+    return { before: parts, after: partIds.map((id) => after.get(id) as AccountMapRow) }
   })
 }

@@ -13,6 +13,7 @@ import { applyMigrations, migrationsFolder } from '../../src/db/apply-migrations
 import { createTestDb } from '../../src/db/index.ts'
 import { accountMap } from '../../src/db/schema.ts'
 import { getSoleTenantId } from '../../src/db/tenant.ts'
+import { createSecondTenant } from '../helpers/second-tenant.ts'
 import {
   accountMapBySource,
   applyDerivedFields,
@@ -31,6 +32,10 @@ import {
   syncAccountMap,
   unlinkGroup,
   updateAccountMap,
+  MirrorLinkError,
+  PartWithActualGroupError,
+  LinkedTwinGroupError,
+  setMirroredAccount,
   type AccountBalance,
   type AccountSighting,
 } from '../../src/domain/aggregate/accounts.ts'
@@ -498,7 +503,7 @@ describe('setDedupeGroup', () => {
     expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
   })
 
-  describe('both parts of one Wealthfolio account (#657)', () => {
+  describe('a Wealthfolio part beside an Actual row (#657, O1)', () => {
     const seed = () => {
       syncAccountMap(ctx.db, TENANT_ID, [
         actual('a1', 'Broker', true),
@@ -509,51 +514,38 @@ describe('setDedupeGroup', () => {
       return { a1: a1!.id, cash: cash!.id, holdings: holdings!.id }
     }
 
-    it.each(['cash', 'holdings'] as const)('refuses the %s part as the truth', (part) => {
+    it.each([
+      ['both parts, the cash part as the truth', ['a1', 'cash', 'holdings'], 'cash'],
+      ['both parts, the holdings part as the truth', ['a1', 'cash', 'holdings'], 'holdings'],
+      ['both parts, the Actual row as the truth', ['a1', 'cash', 'holdings'], 'a1'],
+      ['one part, the part as the truth', ['a1', 'cash'], 'cash'],
+      ['one part, the Actual row as the truth', ['a1', 'holdings'], 'a1'],
+    ] as const)('refuses a group of %s', (_label, members, truth) => {
       const ids = seed()
       expect(() =>
-        setDedupeGroup(ctx.db, TENANT_ID, 'broker', [ids.a1, ids.cash, ids.holdings], ids[part]),
-      ).toThrow(/Wealthfolio account part cannot be the source of truth/)
+        setDedupeGroup(ctx.db, TENANT_ID, 'broker', members.map((member) => ids[member]), ids[truth]),
+      ).toThrow(PartWithActualGroupError)
       expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
     })
 
-    it('accepts the whole-account Actual mirror as the truth', () => {
-      const ids = seed()
-      setDedupeGroup(ctx.db, TENANT_ID, 'broker', [ids.a1, ids.cash, ids.holdings], ids.a1)
-      expect(rows().map((row) => [row.externalId, row.isSourceOfTruth])).toEqual([
-        ['a1', true],
-        ['w1#cash', false],
-        ['w1#holdings', false],
-      ])
-    })
-
-    it.each(['cash', 'holdings'] as const)(
-      'refuses the %s part as the truth with its Actual twin alone',
-      (part) => {
-        const ids = seed()
-        expect(() =>
-          setDedupeGroup(ctx.db, TENANT_ID, 'solo', [ids.a1, ids[part]], ids[part]),
-        ).toThrow(/Wealthfolio account part cannot be the source of truth/)
-        expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
-      },
-    )
-
-    it('accepts the Actual twin as the truth over one part alone', () => {
-      const ids = seed()
-      setDedupeGroup(ctx.db, TENANT_ID, 'solo', [ids.a1, ids.cash], ids.a1)
-      expect(rows().find((row) => row.id === ids.a1)?.isSourceOfTruth).toBe(true)
-    })
-
-    it('keeps ids out of the refusal message', () => {
+    it('points the refusal at the link, with no id in it', () => {
       const ids = seed()
       try {
-        setDedupeGroup(ctx.db, TENANT_ID, 'solo', [ids.a1, ids.cash], ids.cash)
+        setDedupeGroup(ctx.db, TENANT_ID, 'solo', [ids.a1, ids.cash], ids.a1)
         expect.unreachable()
       } catch (error) {
         const message = (error as Error).message
+        expect(message).toMatch(/link/i)
         expect(message).not.toContain(ids.cash)
+        expect(message).not.toContain(ids.a1)
         expect(message).not.toContain('w1')
       }
+    })
+
+    it('still groups two Wealthfolio parts with each other', () => {
+      const ids = seed()
+      setDedupeGroup(ctx.db, TENANT_ID, 'parts', [ids.cash, ids.holdings], ids.holdings)
+      expect(rows().find((row) => row.id === ids.holdings)?.isSourceOfTruth).toBe(true)
     })
 
     it('leaves a group of Actual and Ghostfolio rows alone', () => {
@@ -563,18 +555,225 @@ describe('setDedupeGroup', () => {
       expect(rows().find((row) => row.id === g!.id)?.isSourceOfTruth).toBe(true)
     })
 
-    it('refuses moving the truth onto a part once both parts are grouped', () => {
+    it('refuses moving the truth inside a mixed group written before the refusal', () => {
       const ids = seed()
-      setDedupeGroup(ctx.db, TENANT_ID, 'broker', [ids.a1, ids.cash, ids.holdings], ids.a1)
-      expect(() => setSourceOfTruth(ctx.db, TENANT_ID, ids.holdings)).toThrow(
-        /Wealthfolio account part cannot be the source of truth/,
-      )
+      // Only reachable from data written directly: the grouping routes refuse it now.
+      ctx.db
+        .update(accountMap)
+        .set({ dedupeGroup: 'legacy', isSourceOfTruth: false })
+        .where(eq(accountMap.tenantId, TENANT_ID))
+        .run()
+      ctx.db.update(accountMap).set({ isSourceOfTruth: true }).where(eq(accountMap.id, ids.a1)).run()
+      for (const id of [ids.holdings, ids.a1]) {
+        expect(() => setSourceOfTruth(ctx.db, TENANT_ID, id)).toThrow(PartWithActualGroupError)
+      }
       expect(rows().map((row) => [row.externalId, row.isSourceOfTruth])).toEqual([
         ['a1', true],
         ['w1#cash', false],
         ['w1#holdings', false],
       ])
     })
+  })
+})
+
+/**
+ * The explicit Actual-to-Wealthfolio link (#657, O3 and O5).
+ *
+ * Set per Wealthfolio account: both parts move together, to one Actual row of the same
+ * tenant. Refusals carry a kind for the route's status code and fixed text with no id.
+ */
+describe('setMirroredAccount', () => {
+  const seed = () => {
+    syncAccountMap(ctx.db, TENANT_ID, [
+      actual('a1', 'Broker', true),
+      actual('a2', 'Other broker', true),
+      wealthfolio('w1#cash', 'Broker'),
+      wealthfolio('w1#holdings', 'Broker'),
+      wealthfolio('w2#cash', 'Second'),
+      wealthfolio('w2#holdings', 'Second'),
+      ghostfolio('g1', 'Bolero'),
+    ])
+    return Object.fromEntries(rows().map((row) => [row.externalId, row.id])) as Record<string, string>
+  }
+  const twins = () => Object.fromEntries(rows().map((row) => [row.externalId, row.actualTwinId]))
+
+  const refusal = (run: () => unknown): MirrorLinkError => {
+    try {
+      run()
+    } catch (error) {
+      expect(error).toBeInstanceOf(MirrorLinkError)
+      return error as MirrorLinkError
+    }
+    throw new Error('expected a refusal')
+  }
+
+  it('links both parts of one Wealthfolio account to the Actual row', () => {
+    const ids = seed()
+    const result = setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    expect(result.before.map((row) => row.actualTwinId)).toEqual([null, null])
+    expect(result.after.map((row) => row.externalId).sort()).toEqual(['w1#cash', 'w1#holdings'])
+    expect(twins()).toMatchObject({ 'w1#cash': ids.a1, 'w1#holdings': ids.a1, 'w2#cash': null, a1: null })
+  })
+
+  it('lets several Wealthfolio accounts mirror one Actual row (O5)', () => {
+    const ids = seed()
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w2#cash']!, ids['w2#holdings']!], true)
+    expect(twins()).toMatchObject({
+      'w1#cash': ids.a1,
+      'w1#holdings': ids.a1,
+      'w2#cash': ids.a1,
+      'w2#holdings': ids.a1,
+    })
+  })
+
+  it('is a no-op the second time', () => {
+    const ids = seed()
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    const again = setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    expect(again.after.every((row) => row.actualTwinId === ids.a1)).toBe(true)
+  })
+
+  it('unlinks both parts together', () => {
+    const ids = seed()
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], false)
+    expect(twins()).toMatchObject({ 'w1#cash': null, 'w1#holdings': null })
+  })
+
+  it.each([
+    ['the cash part alone', ['w1#cash']],
+    ['the holdings part alone', ['w1#holdings']],
+    ['parts of two different accounts', ['w1#cash', 'w2#holdings']],
+    ['the same part twice', ['w1#cash', 'w1#cash']],
+    ['a Ghostfolio row', ['g1', 'w1#cash']],
+    ['an Actual row as a part', ['a2', 'w1#cash']],
+    ['three ids', ['w1#cash', 'w1#holdings', 'w2#cash']],
+  ])('refuses %s as invalid (O3)', (_label, parts) => {
+    const ids = seed()
+    const error = refusal(() =>
+      setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, parts.map((part) => ids[part]!), true),
+    )
+    expect(error.kind).toBe('invalid')
+    expect(Object.values(twins()).every((twin) => twin === null)).toBe(true)
+  })
+
+  it('refuses a target that is not an Actual row as invalid', () => {
+    const ids = seed()
+    const error = refusal(() =>
+      setMirroredAccount(ctx.db, TENANT_ID, ids.g1!, [ids['w1#holdings']!, ids['w1#cash']!], true),
+    )
+    expect(error.kind).toBe('invalid')
+  })
+
+  it('refuses unknown ids, and ids of another tenant, as not found', () => {
+    const ids = seed()
+    const other = createSecondTenant(ctx.db)
+    syncAccountMap(ctx.db, other, [
+      actual('x1', 'Theirs'),
+      wealthfolio('x#cash', 'Theirs'),
+      wealthfolio('x#holdings', 'Theirs'),
+    ])
+    const theirs = Object.fromEntries(loadAccountMap(ctx.db, other).map((row) => [row.externalId, row.id]))
+    const parts = [ids['w1#holdings']!, ids['w1#cash']!]
+
+    expect(refusal(() => setMirroredAccount(ctx.db, TENANT_ID, 'nope', parts, true)).kind).toBe('not_found')
+    expect(refusal(() => setMirroredAccount(ctx.db, TENANT_ID, theirs.x1!, parts, true)).kind).toBe('not_found')
+    expect(
+      refusal(() => setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [theirs['x#holdings']!, theirs['x#cash']!], true))
+        .kind,
+    ).toBe('not_found')
+    expect(loadAccountMap(ctx.db, other).every((row) => row.actualTwinId === null)).toBe(true)
+  })
+
+  it('refuses a part already linked to a different Actual row as a conflict', () => {
+    const ids = seed()
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    for (const linked of [true, false]) {
+      const error = refusal(() =>
+        setMirroredAccount(ctx.db, TENANT_ID, ids.a2!, [ids['w1#holdings']!, ids['w1#cash']!], linked),
+      )
+      expect(error.kind).toBe('conflict')
+    }
+    expect(twins()).toMatchObject({ 'w1#cash': ids.a1, 'w1#holdings': ids.a1 })
+  })
+
+  it('keeps ids out of every refusal message', () => {
+    const ids = seed()
+    const parts = [ids['w1#holdings']!, ids['w1#cash']!]
+    const messages = [
+      refusal(() => setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#cash']!], true)).message,
+      refusal(() => setMirroredAccount(ctx.db, TENANT_ID, 'nope', parts, true)).message,
+    ]
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, parts, true)
+    messages.push(refusal(() => setMirroredAccount(ctx.db, TENANT_ID, ids.a2!, parts, true)).message)
+    for (const message of messages) {
+      for (const id of Object.values(ids)) expect(message).not.toContain(id)
+      expect(message).not.toContain('w1')
+    }
+  })
+
+  it('refuses to group a linked part, or its Actual twin, with anything Actual', () => {
+    const ids = seed()
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    expect(() =>
+      setDedupeGroup(ctx.db, TENANT_ID, 'g', [ids.a1!, ids['w1#cash']!], ids.a1!),
+    ).toThrow(PartWithActualGroupError)
+  })
+
+  it('refuses to group a linked Actual twin with another Actual row, either as truth (#657)', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [actual('a3', 'Third', true)])
+    const ids = seed()
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    for (const truth of [ids.a3!, ids.a1!]) {
+      expect(() => setDedupeGroup(ctx.db, TENANT_ID, 'g', [ids.a1!, ids.a3!], truth)).toThrow(
+        LinkedTwinGroupError,
+      )
+    }
+    expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
+  })
+
+  it('refuses to make a linked twin the truth of an existing group (#657)', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [actual('a3', 'Third', true)])
+    const ids = seed()
+    setDedupeGroup(ctx.db, TENANT_ID, 'g', [ids.a1!, ids.a3!], ids.a3!)
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    expect(() => setSourceOfTruth(ctx.db, TENANT_ID, ids.a1!)).toThrow(LinkedTwinGroupError)
+  })
+
+  it('allows the grouping again once the link is removed (#657)', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [actual('a3', 'Third', true)])
+    const ids = seed()
+    const parts = [ids['w1#holdings']!, ids['w1#cash']!]
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, parts, true)
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, parts, false)
+    setDedupeGroup(ctx.db, TENANT_ID, 'g', [ids.a1!, ids.a3!], ids.a3!)
+    expect(rows().filter((row) => row.dedupeGroup === 'g')).toHaveLength(2)
+  })
+})
+
+describe('a linked Actual row and the Ghostfolio matchers (#657)', () => {
+  const link = (actualExternalId: string) => {
+    syncAccountMap(ctx.db, TENANT_ID, [wealthfolio('w1#cash', 'W'), wealthfolio('w1#holdings', 'W')])
+    const byExt = Object.fromEntries(rows().map((row) => [row.externalId, row.id]))
+    setMirroredAccount(ctx.db, TENANT_ID, byExt[actualExternalId]!, [byExt['w1#cash']!, byExt['w1#holdings']!], true)
+  }
+
+  it('is not offered as a dedupe candidate', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [actual('a1', 'Argenta'), mirror('g1', 'Argenta')])
+    expect(dedupeCandidates(loadAccountMap(ctx.db, TENANT_ID))).toHaveLength(1)
+    link('a1')
+    expect(dedupeCandidates(loadAccountMap(ctx.db, TENANT_ID))).toEqual([])
+  })
+
+  it('is not derived as a mirror, and a derived mirror applied later is refused', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [actual('a1', 'Argenta'), mirror('g1', 'Argenta')])
+    const [pair] = deriveMirrors(loadAccountMap(ctx.db, TENANT_ID))
+    expect(pair).toBeDefined()
+    link('a1')
+    expect(deriveMirrors(loadAccountMap(ctx.db, TENANT_ID))).toEqual([])
+    expect(applyDerivedMirror(ctx.db, TENANT_ID, pair!)).toBeNull()
+    expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
   })
 })
 

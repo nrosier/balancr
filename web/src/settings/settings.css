@@ -344,6 +344,17 @@
   font-size: var(--type-xs);
 }
 
+/* The Wealthfolio link checklist on an Actual row (#657): a plain stacked group under
+   the row's controls, no box of its own — the row is already the card. */
+.account__mirror {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 /* ---------------------------------------------------------------------------
    Prompts
    --------------------------------------------------------------------------- */

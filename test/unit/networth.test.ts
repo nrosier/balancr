@@ -30,6 +30,7 @@ function account(overrides: Partial<AccountValue> & { id: string }): AccountValu
     dedupeGroup: overrides.dedupeGroup ?? null,
     isSourceOfTruth: overrides.isSourceOfTruth ?? true,
     ...(overrides.offBudget !== undefined ? { offBudget: overrides.offBudget } : {}),
+    ...(overrides.actualTwinId !== undefined ? { actualTwinId: overrides.actualTwinId } : {}),
   }
 }
 
@@ -399,5 +400,120 @@ describe('resolveInclusion', () => {
       { accountMapId: 'a', includeInNetWorth: true, dedupeGroup: null, isSourceOfTruth: false },
     ])
     expect(excluded.get('a')).toBeUndefined()
+  })
+})
+
+/**
+ * The explicit Actual-to-Wealthfolio link (#657, O1 to O7).
+ *
+ * Synthetic account A: an Actual off-budget mirror worth 13521.39 and the two
+ * Wealthfolio parts of the same money, holdings 7245.64 and cash 6275.75. A part
+ * whose `actualTwinId` names a counted Actual row is excluded as `mirrored`; on a day
+ * the Actual row does not count, the parts count instead (O6).
+ */
+describe('a Wealthfolio account linked to its Actual twin', () => {
+  const actualBroker = (overrides: Partial<AccountValue> = {}) =>
+    account({ id: 'a-broker', kind: 'investment', valueCents: 1_352_139, offBudget: true, ...overrides })
+  const holdings = (twin: string | null = 'a-broker') =>
+    account({ id: 'w1-holdings', source: 'wealthfolio', kind: 'investment', valueCents: 724_564, actualTwinId: twin })
+  const cash = (twin: string | null = 'a-broker') =>
+    account({ id: 'w1-cash', source: 'wealthfolio', kind: 'cash', valueCents: 627_575, actualTwinId: twin })
+
+  it('counts the money once when both parts are linked: 1352139', () => {
+    const result = computeNetWorth('2026-03-15', [actualBroker(), holdings(), cash()])
+    expect(result.totalCents).toBe(1_352_139)
+    expect(result.contributions.map((entry) => entry.accountMapId)).toEqual(['a-broker'])
+    expect(result.excluded.map((entry) => [entry.accountMapId, entry.reason])).toEqual([
+      ['w1-holdings', 'mirrored'],
+      ['w1-cash', 'mirrored'],
+    ])
+    // The Actual row's own kind decides the split: the parts' invested/liquid split goes.
+    expect(result.investedCents).toBe(1_352_139)
+    expect(result.liquidCents).toBe(0)
+  })
+
+  it('double counts with no link, as before the link existed: 2704278', () => {
+    const result = computeNetWorth('2026-03-15', [actualBroker(), holdings(null), cash(null)])
+    expect(result.totalCents).toBe(2_704_278)
+    expect(result.excluded).toEqual([])
+  })
+
+  it.each([
+    ['an unknown id', 'no-such-row'],
+    ["another tenant's row id", 'b7e1c0de-0000-4000-8000-000000000999'],
+  ])('leaves a twin id naming %s inert', (_label, twin) => {
+    const result = computeNetWorth('2026-03-15', [actualBroker(), holdings(twin), cash(twin)])
+    expect(result.totalCents).toBe(2_704_278)
+    expect(result.excluded).toEqual([])
+  })
+
+  it('counts the parts on a day the Actual twin is absent (O6)', () => {
+    const result = computeNetWorth('2026-03-15', [holdings(), cash()])
+    expect(result.totalCents).toBe(1_352_139)
+    expect(result.investedCents).toBe(724_564)
+    expect(result.liquidCents).toBe(627_575)
+    expect(result.excluded).toEqual([])
+  })
+
+  it('counts the parts when the Actual twin is not counted toward net worth (O6)', () => {
+    const result = computeNetWorth('2026-03-15', [actualBroker({ includeInNetWorth: false }), holdings(), cash()])
+    expect(result.totalCents).toBe(1_352_139)
+    expect(result.excluded.map((entry) => [entry.accountMapId, entry.reason])).toEqual([['a-broker', 'not_included']])
+  })
+
+  it('counts the parts when the Actual twin lost a dedupe tie', () => {
+    const result = computeNetWorth('2026-03-15', [
+      actualBroker({ dedupeGroup: 'g', isSourceOfTruth: false }),
+      account({ id: 'other', kind: 'investment', valueCents: 5, dedupeGroup: 'g', isSourceOfTruth: true }),
+      holdings(),
+      cash(),
+    ])
+    expect(result.totalCents).toBe(5 + 1_352_139)
+  })
+
+  it('counts the Actual twin only when the parts are absent', () => {
+    const result = computeNetWorth('2026-03-15', [actualBroker()])
+    expect(result.totalCents).toBe(1_352_139)
+    expect(result.excluded).toEqual([])
+  })
+
+  it('never lets a linked row be the target of a link', () => {
+    // Only reachable by writing the column directly: a cycle must not make both vanish.
+    const result = computeNetWorth('2026-03-15', [holdings('w1-cash'), cash('w1-holdings')])
+    expect(result.totalCents).toBe(1_352_139)
+  })
+
+  it('reports mirrored from the mapping alone', () => {
+    const { excluded, included } = resolveInclusion([
+      { accountMapId: 'a', includeInNetWorth: true, dedupeGroup: null, isSourceOfTruth: true },
+      { accountMapId: 'p', includeInNetWorth: true, dedupeGroup: null, isSourceOfTruth: true, actualTwinId: 'a' },
+    ])
+    expect(excluded.get('p')).toBe('mirrored')
+    expect(included.map((row) => row.accountMapId)).toEqual(['a'])
+  })
+})
+
+/**
+ * Pinned: a Ghostfolio tenant has no link anywhere, so the rule returns the dedupe
+ * result unchanged. Same inputs and same figures as before the link existed.
+ */
+describe('a Ghostfolio tenant with no link', () => {
+  it('computes the identical result', () => {
+    const result = computeNetWorth('2026-03-01', [
+      account({ id: 'cash', kind: 'checking', valueCents: 250_000 }),
+      account({ id: 'actual-inv', kind: 'investment', valueCents: 4_000_000, dedupeGroup: 'broker-1', isSourceOfTruth: false }),
+      account({ id: 'gf-inv', source: 'ghostfolio', kind: 'investment', valueCents: 4_120_000, dedupeGroup: 'broker-1', isSourceOfTruth: true }),
+      account({ id: 'gf-cash', source: 'ghostfolio', kind: 'cash', valueCents: 30_000 }),
+    ])
+    expect(result).toMatchObject({
+      totalCents: 4_400_000,
+      liquidCents: 280_000,
+      liquidOnBudgetCents: 280_000,
+      investedCents: 4_120_000,
+      debtCents: 0,
+      unresolvedGroups: [],
+    })
+    expect(result.contributions.map((entry) => entry.accountMapId)).toEqual(['cash', 'gf-inv', 'gf-cash'])
+    expect(result.excluded.map((entry) => [entry.accountMapId, entry.reason])).toEqual([['actual-inv', 'deduped']])
   })
 })

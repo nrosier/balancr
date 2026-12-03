@@ -1,0 +1,1 @@
+ALTER TABLE `account_map` ADD `actual_twin_id` text;

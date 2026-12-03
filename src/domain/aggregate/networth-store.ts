@@ -325,22 +325,23 @@ function loadAccountsCountingTowardNetWorth(
       includeInNetWorth: accountMap.includeInNetWorth,
       dedupeGroup: accountMap.dedupeGroup,
       isSourceOfTruth: accountMap.isSourceOfTruth,
+      actualTwinId: accountMap.actualTwinId,
+      offBudget: accountMap.offBudget,
       valueCents: netWorthSnapshots.valueCents,
       currency: netWorthSnapshots.currency,
     })
     .from(accountMap)
     .innerJoin(netWorthSnapshots, eq(netWorthSnapshots.accountMapId, accountMap.id))
-    .where(
-      and(
-        eq(netWorthSnapshots.tenantId, tenantId),
-        eq(accountMap.offBudget, offBudget),
-        eq(netWorthSnapshots.date, date),
-      ),
-    )
+    .where(and(eq(netWorthSnapshots.tenantId, tenantId), eq(netWorthSnapshots.date, date)))
     .all()
 
+  // Resolved over every row of the day, then split by budget: a Wealthfolio part is
+  // on-budget while the Actual account it mirrors is usually off-budget (#657), and
+  // resolving each half alone would never see the link's two ends together.
   const { included } = resolveInclusion(candidates)
-  return included.map((row) => ({
+  return included
+    .filter((row) => row.offBudget === offBudget)
+    .map((row) => ({
     accountMapId: row.accountMapId,
     name: row.name,
     kind: row.kind,

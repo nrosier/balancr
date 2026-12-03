@@ -264,6 +264,19 @@ export const accountMap = sqliteTable(
       .notNull()
       .default(true),
     /**
+     * The explicit Actual-to-Wealthfolio link (#657): set only on a Wealthfolio part
+     * row, it holds the `account_map.id` of the Actual row that already counts this
+     * money. While that Actual row counts, the part is excluded as `mirrored`; on a day
+     * it does not, the part counts again (decision O6).
+     *
+     * Plain text with no foreign key or index on purpose: an id that no longer names a
+     * live Actual row of this tenant is inert, and the part simply counts. Set by the
+     * owner through `setMirroredAccount`, both parts of one Wealthfolio account at once
+     * (O3). Not in `DECIDABLE_FIELDS`: no rule ever derives it, so there is nothing for
+     * a decision to protect it from.
+     */
+    actualTwinId: text('actual_twin_id'),
+    /**
      * Which of this row's fields a person decided, as a JSON array of patch field
      * names: `["kind","includeInNetWorth"]`.
      *
