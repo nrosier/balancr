@@ -1578,6 +1578,18 @@ describe('the account mapping', () => {
       expect((await get('/api/settings')).json<Settings>().wealthfolioAccounts).toEqual([])
     })
 
+    it('does not report leftover linked parts as mirrored once the tenant is on Ghostfolio (G)', async () => {
+      const ids = seedWealthfolio()
+      await mirror(ids.actual, { partIds: [ids.holdings, ids.cash], linked: true })
+      expect(
+        (await get('/api/settings')).json<Settings>().accounts.find((row) => row.id === ids.holdings)
+          ?.netWorthExclusionReason,
+      ).toBe('mirrored')
+      ctx.db.update(tenantIntegrations).set({ portfolioProvider: 'ghostfolio' }).where(eq(tenantIntegrations.tenantId, tenantId)).run()
+      const accounts = (await get('/api/settings')).json<Settings>().accounts
+      expect(accounts.find((row) => row.id === ids.holdings)?.netWorthExclusionReason).not.toBe('mirrored')
+    })
+
     it('shows no notice for a Ghostfolio tenant', async () => {
       seedWealthfolio()
       ctx.db.update(tenantIntegrations).set({ portfolioProvider: 'ghostfolio' }).where(eq(tenantIntegrations.tenantId, tenantId)).run()

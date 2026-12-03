@@ -961,14 +961,19 @@ const toAccountSetting = (row: AccountMapRow, netWorthExclusionReason: Exclusion
  * rather than only during the nightly job that logs the same reasons and nothing else
  * sees. The link is passed for Wealthfolio rows only, exactly as the job passes it.
  */
-const netWorthExclusionReasons = (rows: readonly AccountMapRow[]): Map<string, ExclusionReason> =>
+const netWorthExclusionReasons = (
+  rows: readonly AccountMapRow[],
+  onWealthfolio: boolean,
+): Map<string, ExclusionReason> =>
   resolveInclusion(
     rows.map((row) => ({
       accountMapId: row.id,
       includeInNetWorth: row.includeInNetWorth,
       dedupeGroup: row.dedupeGroup,
       isSourceOfTruth: row.isSourceOfTruth,
-      ...(row.source === 'wealthfolio' ? { actualTwinId: row.actualTwinId } : {}),
+      // Only while Wealthfolio is the active provider, as in the job: a leftover link
+      // on a tenant switched away from it must not read as "mirrored" here (#657).
+      ...(onWealthfolio && row.source === 'wealthfolio' ? { actualTwinId: row.actualTwinId } : {}),
     })),
   ).excluded
 
@@ -1356,9 +1361,9 @@ export function buildSettings(db: Db, request: FastifyRequest): Settings {
   const user = requireUser(request)
   const isOwner = user.role === 'owner'
   const accounts = loadAccountMap(db, user.tenantId)
-  const exclusionReasons = netWorthExclusionReasons(accounts)
   const onWealthfolio =
     activeSourceOf(integrationsRow(db, user.tenantId).portfolioProvider) === 'wealthfolio'
+  const exclusionReasons = netWorthExclusionReasons(accounts, onWealthfolio)
   // Masked for a viewer (#728): the four numeric fields are mutually derivable, so
   // `maskBudgetForViewer` zeroes all of them rather than one, and `/api/insights`
   // masks through the same function so the two pages cannot disagree.
