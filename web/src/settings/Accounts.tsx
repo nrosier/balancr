@@ -104,7 +104,9 @@ export function AccountsPanel({ settings, state, owner }: SettingsPanelProps): R
             knows whether an Actual account tracks a Wealthfolio one.
           */}
           {wealthfolioLinkNotice ? (
-            <p className="notice notice--info">{t('settings:accounts.mirror.notice')}</p>
+            <p className="notice notice--info">
+              {t(owner ? 'settings:accounts.mirror.notice' : 'settings:accounts.mirror.noticeViewer')}
+            </p>
           ) : null}
           {dedupe.length === 0 ? null : (
             <div className="notice notice--warn">

@@ -1403,6 +1403,22 @@ describe('the Wealthfolio link', () => {
     expect(screen.getByText(/may be counted twice/)).toBeTruthy()
   })
 
+  it('tells the owner to link them on the Actual account (E)', async () => {
+    await open({ ...READS, '/api/settings': json(payload(null, true)) })
+    expect(screen.getByText(/link them on the Actual account below/)).toBeTruthy()
+  })
+
+  it('tells a viewer only that the owner can link them, with nothing to act on (E)', async () => {
+    const viewerPayload = payload(null, true)
+    await open({
+      ...READS,
+      '/api/settings': json({ ...viewerPayload, profile: { ...viewerPayload.profile, role: 'viewer' } }),
+    })
+    expect(screen.getByText(/may be counted twice/)).toBeTruthy()
+    expect(screen.queryByText(/link them on the Actual account below/)).toBeNull()
+    expect(screen.getByText(/the owner can link them/)).toBeTruthy()
+  })
+
   it('shows no notice when the server says there is nothing to link', async () => {
     await open({ ...READS, '/api/settings': json(payload(null, false)) })
     expect(screen.queryByText(/may be counted twice/)).toBeNull()
