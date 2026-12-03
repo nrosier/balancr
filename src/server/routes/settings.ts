@@ -592,7 +592,11 @@ const accountPatchRequest = z.strictObject({
  * check, not the schema's: only the rows know.
  */
 const accountMirrorRequest = z.strictObject({
-  partIds: z.array(z.string().min(1)).min(1).max(2),
+  partIds: z
+    .array(z.string().min(1).max(64))
+    .min(1)
+    .max(2)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'partIds must be distinct' }),
   linked: z.boolean(),
 })
 

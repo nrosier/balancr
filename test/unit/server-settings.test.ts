@@ -1546,6 +1546,22 @@ describe('the account mapping', () => {
       expect(loadAccountMap(ctx.db, tenantId).find((row) => row.id === ids.holdings)?.actualTwinId).toBe(ids.actual)
     })
 
+    it('refuses a 65-character id and duplicate ids at the schema, echoing neither (F3)', async () => {
+      const ids = seedWealthfolio()
+      const long = 'x'.repeat(65)
+      const cases = [
+        await mirror(ids.actual, { partIds: [long, ids.cash], linked: true }),
+        await mirror(ids.actual, { partIds: [ids.cash, ids.cash], linked: true }),
+        await mirror(ids.actual, { partIds: ['', ids.cash], linked: true }),
+      ]
+      for (const res of cases) {
+        expect(res.statusCode).toBe(400)
+        expect(res.body).not.toContain(long)
+        expect(res.body).not.toContain(ids.cash)
+      }
+      expect(loadAccountMap(ctx.db, tenantId).every((row) => row.actualTwinId === null)).toBe(true)
+    })
+
     it('shows the notice while counted parts and counted Actual accounts coexist with no link (O2)', async () => {
       const ids = seedWealthfolio()
       expect((await get('/api/settings')).json<Settings>().wealthfolioLinkNotice).toBe(true)
