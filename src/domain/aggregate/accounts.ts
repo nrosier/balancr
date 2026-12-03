@@ -367,6 +367,35 @@ function refusePartWithActual(members: readonly AccountMapRow[]): void {
   throw new PartWithActualGroupError()
 }
 
+/**
+ * Refuses grouping a row that is the Actual twin of a live link (#657). Its link already
+ * says "this Actual row is that Wealthfolio account", so a group with another Actual
+ * row would count the same money twice, or drop the twin and with it the link.
+ * Fixed text, no ids.
+ */
+export class LinkedTwinGroupError extends Error {
+  constructor() {
+    super('an Actual account linked to a Wealthfolio account cannot be grouped; remove the link first')
+    this.name = 'LinkedTwinGroupError'
+  }
+}
+
+function refuseLinkedTwin(members: readonly AccountMapRow[], linked: ReadonlySet<string>): void {
+  if (members.some((row) => row.source === 'actual' && linked.has(row.id))) {
+    throw new LinkedTwinGroupError()
+  }
+}
+
+function tenantLinkedActualIds(tx: Transaction, tenantId: string): Set<string> {
+  return linkedActualIds(
+    tx
+      .select()
+      .from(accountMap)
+      .where(and(eq(accountMap.tenantId, tenantId), eq(accountMap.source, 'wealthfolio')))
+      .all(),
+  )
+}
+
 /** The Actual rows some Wealthfolio part names as its twin. */
 function linkedActualIds(rows: readonly AccountMapRow[]): Set<string> {
   return new Set(
@@ -398,6 +427,7 @@ export function setDedupeGroup(
       .where(and(inArray(accountMap.id, [...accountMapIds]), eq(accountMap.tenantId, tenantId)))
       .all()
     refusePartWithActual(members)
+    refuseLinkedTwin(members, tenantLinkedActualIds(tx, tenantId))
     tx.update(accountMap)
       .set({ dedupeGroup: group, isSourceOfTruth: false })
       .where(and(inArray(accountMap.id, [...accountMapIds]), eq(accountMap.tenantId, tenantId)))
@@ -776,6 +806,7 @@ export function setSourceOfTruth(db: Db, tenantId: string, id: string): AccountM
     if (row === undefined) return null
 
     if (row.dedupeGroup !== null) {
+      refuseLinkedTwin([row], tenantLinkedActualIds(tx, tenantId))
       const group = tx
         .select()
         .from(accountMap)

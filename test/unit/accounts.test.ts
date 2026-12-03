@@ -34,6 +34,7 @@ import {
   updateAccountMap,
   MirrorLinkError,
   PartWithActualGroupError,
+  LinkedTwinGroupError,
   setMirroredAccount,
   type AccountBalance,
   type AccountSighting,
@@ -718,6 +719,36 @@ describe('setMirroredAccount', () => {
     expect(() =>
       setDedupeGroup(ctx.db, TENANT_ID, 'g', [ids.a1!, ids['w1#cash']!], ids.a1!),
     ).toThrow(PartWithActualGroupError)
+  })
+
+  it('refuses to group a linked Actual twin with another Actual row, either as truth (#657)', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [actual('a3', 'Third', true)])
+    const ids = seed()
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    for (const truth of [ids.a3!, ids.a1!]) {
+      expect(() => setDedupeGroup(ctx.db, TENANT_ID, 'g', [ids.a1!, ids.a3!], truth)).toThrow(
+        LinkedTwinGroupError,
+      )
+    }
+    expect(rows().every((row) => row.dedupeGroup === null)).toBe(true)
+  })
+
+  it('refuses to make a linked twin the truth of an existing group (#657)', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [actual('a3', 'Third', true)])
+    const ids = seed()
+    setDedupeGroup(ctx.db, TENANT_ID, 'g', [ids.a1!, ids.a3!], ids.a3!)
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, [ids['w1#holdings']!, ids['w1#cash']!], true)
+    expect(() => setSourceOfTruth(ctx.db, TENANT_ID, ids.a1!)).toThrow(LinkedTwinGroupError)
+  })
+
+  it('allows the grouping again once the link is removed (#657)', () => {
+    syncAccountMap(ctx.db, TENANT_ID, [actual('a3', 'Third', true)])
+    const ids = seed()
+    const parts = [ids['w1#holdings']!, ids['w1#cash']!]
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, parts, true)
+    setMirroredAccount(ctx.db, TENANT_ID, ids.a1!, parts, false)
+    setDedupeGroup(ctx.db, TENANT_ID, 'g', [ids.a1!, ids.a3!], ids.a3!)
+    expect(rows().filter((row) => row.dedupeGroup === 'g')).toHaveLength(2)
   })
 })
 

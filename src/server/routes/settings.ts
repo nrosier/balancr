@@ -69,6 +69,7 @@ import {
   groupAccounts,
   loadAccountMap,
   MirrorLinkError,
+  LinkedTwinGroupError,
   PartWithActualGroupError,
   setMirroredAccount,
   setSourceOfTruth,
@@ -922,6 +923,11 @@ function refusedAsBadRequest<T>(run: () => T): T {
     if (error instanceof PartWithActualGroupError) {
       throw badRequest(
         'A Wealthfolio account cannot be grouped with an Actual account. Link the Actual account to the Wealthfolio account instead.',
+      )
+    }
+    if (error instanceof LinkedTwinGroupError) {
+      throw badRequest(
+        'An Actual account linked to a Wealthfolio account cannot be grouped. Remove the link first.',
       )
     }
     throw error
