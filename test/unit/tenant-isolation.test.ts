@@ -12,6 +12,10 @@
  * what a regression would actually break.
  */
 import { eq } from 'drizzle-orm'
+import { buildApp } from '../../src/server/app.ts'
+import { createSession } from '../../src/server/auth/sessions.ts'
+import { CSRF_COOKIE, SESSION_COOKIE } from '../../src/server/cookies.ts'
+import { CSRF_HEADER, newCsrfToken } from '../../src/server/csrf.ts'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { applyMigrations } from '../../src/db/apply-migrations.ts'
 import { createTestDb, type Db } from '../../src/db/index.ts'
@@ -166,6 +170,49 @@ describe('account map', () => {
     if (rowB === undefined) throw new Error('expected a row')
     expect(dismissMirror(db, tenantA, rowB.id)).toBeNull()
     expect(loadAccountMap(db, tenantB)[0]?.dedupeGroup).toBeNull()
+  })
+
+  it("answers 404 to another tenant's owner linking A's Actual row and parts, and changes nothing (#657)", async () => {
+    syncAccountMap(db, tenantA, [
+      { source: 'actual', externalId: 'a-1', name: 'A broker', offBudget: true },
+      { source: 'wealthfolio', externalId: 'w-1#holdings', name: 'A broker' },
+      { source: 'wealthfolio', externalId: 'w-1#cash', name: 'A broker' },
+    ])
+    const rowsA = loadAccountMap(db, tenantA)
+    const byExt = Object.fromEntries(rowsA.map((row) => [row.externalId, row.id]))
+    const twinsBefore = rowsA.map((row) => [row.id, row.actualTwinId])
+
+    const ownerB = db
+      .insert(users)
+      .values({
+        tenantId: tenantB,
+        oidcSub: `sub-${crypto.randomUUID()}`,
+        email: 'owner-b@example.test',
+        displayName: 'Owner B',
+        locale: 'en',
+        role: 'owner',
+      })
+      .returning()
+      .all()[0]
+    if (ownerB === undefined) throw new Error('no user row')
+    const token = createSession(db, { userId: ownerB.id, method: 'oidc', ip: undefined, userAgent: undefined }).token
+
+    const app = await buildApp({ db, web: null })
+    try {
+      const csrf = newCsrfToken()
+      const res = await app.inject({
+        method: 'POST',
+        url: `/api/settings/accounts/${byExt['a-1']}/mirror`,
+        payload: { partIds: [byExt['w-1#holdings'], byExt['w-1#cash']], linked: true },
+        cookies: { [SESSION_COOKIE]: token, [CSRF_COOKIE]: csrf },
+        headers: { [CSRF_HEADER]: csrf },
+      })
+      expect(res.statusCode).toBe(404)
+      expect(res.body).not.toContain(byExt['a-1'])
+    } finally {
+      await app.close()
+    }
+    expect(loadAccountMap(db, tenantA).map((row) => [row.id, row.actualTwinId])).toEqual(twinsBefore)
   })
 })
 
