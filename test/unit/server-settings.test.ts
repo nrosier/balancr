@@ -28,7 +28,7 @@ import { eq } from 'drizzle-orm'
 import type { Db } from '../../src/db/index.ts'
 import type { ErrorBody } from '../../src/server/errors.ts'
 import { config } from '../../src/config.ts'
-import { auditLog, prompts, tenantIntegrations, users } from '../../src/db/schema.ts'
+import { accountMap, auditLog, prompts, tenantIntegrations, users } from '../../src/db/schema.ts'
 import { getSoleTenantId } from '../../src/db/tenant.ts'
 import { loadProfile, PROFILE_PRESETS } from '../../src/domain/advice/profile.ts'
 import { loadHousehold } from '../../src/domain/benchmark/household.ts'
@@ -1328,6 +1328,26 @@ describe('the account mapping', () => {
     const accounts = res.json<Settings>().accounts
     expect(accounts.find((row) => row.id === first)?.isSourceOfTruth).toBe(true)
     expect(accounts.find((row) => row.id === second)?.isSourceOfTruth).toBe(false)
+  })
+
+  it('answers 400 with no id when the truth is moved to an Actual row of a group holding a part (O1)', async () => {
+    // Such a group can only exist from before the refusal, so it is written directly.
+    syncAccountMap(ctx.db, tenantId, [
+      { source: 'actual', externalId: 'a-sot', name: 'Synthetic broker', offBudget: true },
+      { source: 'wealthfolio', externalId: 'w-sot#cash', name: 'Synthetic broker' },
+    ])
+    const rows = loadAccountMap(ctx.db, tenantId)
+    const actualRow = rows.find((row) => row.externalId === 'a-sot')!
+    const part = rows.find((row) => row.externalId === 'w-sot#cash')!
+    ctx.db.update(accountMap).set({ dedupeGroup: 'legacy', isSourceOfTruth: false }).where(eq(accountMap.id, actualRow.id)).run()
+    ctx.db.update(accountMap).set({ dedupeGroup: 'legacy', isSourceOfTruth: true }).where(eq(accountMap.id, part.id)).run()
+
+    const res = await post(`/api/settings/accounts/${actualRow.id}/source-of-truth`)
+    expect(res.statusCode).toBe(400)
+    expect(res.body).not.toContain(actualRow.id)
+    expect(res.body).not.toContain(part.id)
+    expect(res.body).not.toContain('w-sot')
+    expect(loadAccountMap(ctx.db, tenantId).find((row) => row.id === part.id)?.isSourceOfTruth).toBe(true)
   })
 
   it('takes the whole pair back out of the group, not just the account named', async () => {
