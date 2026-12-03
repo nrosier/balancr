@@ -1454,6 +1454,23 @@ describe('the Wealthfolio link', () => {
     })
   })
 
+  it('still shows the link control and label for a linked Actual row that sits in a group', async () => {
+    const base = payload('a-mirror')
+    const grouped: Payload = {
+      ...base,
+      accounts: base.accounts.map((account) =>
+        account.id === 'a-mirror' || account.id === PAYLOAD.accounts[0]!.id
+          ? { ...account, dedupeGroup: 'g-1', isSourceOfTruth: account.id === 'a-mirror' }
+          : account,
+      ),
+    }
+    await open({ ...READS, '/api/settings': json(grouped) })
+    const row = screen.getByRole('heading', { level: 3, name: 'Investments (mirror)' }).closest('li') as HTMLElement
+    const box = within(row).getByRole('checkbox', { name: /Synthetic broker \(Wealthfolio\)/ })
+    expect((box as HTMLInputElement).checked).toBe(true)
+    expect(box.hasAttribute('disabled')).toBe(false)
+  })
+
   it('disables the link control for a viewer', async () => {
     const viewerPayload = payload(null, true)
     await open({

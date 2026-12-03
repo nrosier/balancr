@@ -26,7 +26,7 @@
  * A list of rows rather than a table: several columns of controls do not survive a
  * 375px screen, and the columns here have nothing to align across rows anyway.
  */
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useT } from '../i18n.ts'
 import { formatList } from '../shared.ts'
 import type { AccountSetting, Settings } from '../shared.ts'
@@ -215,6 +215,12 @@ export function AccountsPanel({ settings, state, owner }: SettingsPanelProps): R
                     busy={state.busy}
                     owner={owner}
                     onPatch={patch}
+                    extraFor={(member) => (
+                      <>
+                        {mirrorsLabel(member)}
+                        {mirrorControl(member)}
+                      </>
+                    )}
                     onUnlink={(id) => {
                       state.save(
                         `ungroup:${id}`,
@@ -395,6 +401,8 @@ interface LinkedRowProps {
   owner: boolean
   onPatch: (id: string, body: Record<string, unknown>) => void
   onUnlink: (id: string) => void
+  /** The Wealthfolio link's label or control for one member (#657), if any. */
+  extraFor?: (member: AccountSetting) => ReactNode
 }
 
 /**
@@ -405,7 +413,7 @@ interface LinkedRowProps {
  * plain text underneath, not as a second set of controls, because there is only one
  * pot of money here and one on/off state for it.
  */
-function LinkedRow({ members, busy, owner, onPatch, onUnlink }: LinkedRowProps): ReactNode {
+function LinkedRow({ members, busy, owner, onPatch, onUnlink, extraFor }: LinkedRowProps): ReactNode {
   const { t } = useT()
   const truth = members.find((member) => member.isSourceOfTruth) ?? members[0]
   if (truth === undefined) return null
@@ -446,6 +454,10 @@ function LinkedRow({ members, busy, owner, onPatch, onUnlink }: LinkedRowProps):
         locked={locked}
         onPatch={onPatch}
       />
+
+      {members.map((member) => (
+        <Fragment key={member.id}>{extraFor?.(member)}</Fragment>
+      ))}
 
       <div className="account__group">
         <button
